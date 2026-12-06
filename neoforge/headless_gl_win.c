@@ -19,6 +19,8 @@
 #include <wchar.h>
 #include <io.h>
 #include <direct.h>
+#include "../common/src/main/native/dolphin_memory_win.h"
+#include "../common/src/main/native/suyu_profile_win.h"
 
 #ifndef WGL_CONTEXT_MAJOR_VERSION_ARB
 #define WGL_CONTEXT_MAJOR_VERSION_ARB 0x2091

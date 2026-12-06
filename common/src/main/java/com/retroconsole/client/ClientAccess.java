@@ -1,5 +1,10 @@
 package com.retroconsole.client;
 
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.UUID;
+
 /**
  * Loader-agnostic client lifecycle hooks.
  * NeoForge: @EventBusSubscriber(Dist.CLIENT) events.
@@ -15,6 +20,20 @@ public final class ClientAccess {
         public void onPlayerLeave() { }
         public void onRenderGui(float tickDelta) { }
     };
+    private static volatile LocalVideo localVideo = (server, player, console, pixels, width, height) -> false;
+
+    public static void setLocalVideo(LocalVideo video) {
+        localVideo = video;
+    }
+
+    public static boolean offerLocalVideo(MinecraftServer server, ServerPlayer player, UUID console,
+                                          int[] pixels, int width, int height) {
+        return localVideo.offer(server, player, console, pixels, width, height);
+    }
+
+    public interface LocalVideo {
+        boolean offer(MinecraftServer server, ServerPlayer player, UUID console, int[] pixels, int width, int height);
+    }
 
     /** Called by the loader entrypoint. */
     public static void setLifecycle(Lifecycle lifecycle) {

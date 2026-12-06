@@ -109,6 +109,7 @@ public final class RetroConfigJson implements RetroSettings.Source {
         streaming.controlDistance = src.controlDistance();
         streaming.notifyDistance = src.notifyDistance();
         streaming.worldMaxWidth = src.worldMaxWidth();
+        streaming.remoteJpegQuality = src.remoteJpegQuality();
     }
 
     /** {@code limits} — part of the legacy {@code server} config. */
@@ -279,6 +280,11 @@ public final class RetroConfigJson implements RetroSettings.Source {
     }
 
     @Override
+    public int remoteJpegQuality() {
+        return clampi(streaming.remoteJpegQuality, 0, 100);
+    }
+
+    @Override
     public int maxCoreSlots() {
         return clampi(limits.maxCoreSlots, 0, 64);
     }
@@ -409,6 +415,7 @@ public final class RetroConfigJson implements RetroSettings.Source {
         public int controlDistance = 8;
         public int notifyDistance = 256;
         public int worldMaxWidth = 480;
+        public int remoteJpegQuality = 90;
     }
 
     public static final class Limits {

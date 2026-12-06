@@ -8,9 +8,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.Locale;
-import java.util.Set;
+import java.util.Map;
 
 /**
  * Per-core pool of on-disk DLL copies ("slots").
@@ -33,10 +33,10 @@ public final class CoreModulePool {
     private static final Logger LOGGER = LoggerFactory.getLogger("CoreModulePool");
 
     /** slotPath is what goes into Native.load; key+index identify the slot. */
-    public record Slot(String key, int index, Path slotPath) {}
+    public record Slot(String key, int index, Path slotPath, Path dolphinSaveDir) {}
 
     /** Busy slot ids ("<core>#<index>"); guarded by class monitor. */
-    private static final Set<String> BUSY = new HashSet<>();
+    private static final Map<String, Slot> BUSY = new HashMap<>();
 
     private static volatile String lastRefuseReason;
     private static volatile String lastRefuseKey;
@@ -70,15 +70,15 @@ public final class CoreModulePool {
      * Acquire a free slot and materialize its DLL copy. Slots grow as needed
      * unless {@link RetroSettings#maxCoreSlots()} is &gt; 0.
      */
-    public static synchronized Slot acquire(Path corePath) {
+    public static synchronized Slot acquire(Path corePath, Path saveDir, boolean portableSuyu) {
         clearRefuse();
         String key = key(corePath);
         int cap = RetroSettings.maxCoreSlots();
         int copyFailures = 0;
         for (int i = 0; cap <= 0 || i < cap; i++) {
             String id = key + "#" + i;
-            if (BUSY.contains(id)) continue;
-            Path slotPath = slotPath(corePath, i);
+            if (BUSY.containsKey(id)) continue;
+            Path slotPath = slotPath(corePath, i, portableSuyu);
             boolean fresh = !Files.exists(slotPath);
             if (!ensureCopy(corePath, slotPath)) {
                 if (fresh && ++copyFailures >= 3) {
@@ -89,9 +89,11 @@ public final class CoreModulePool {
                 }
                 continue;
             }
-            BUSY.add(id);
+            Path dolphinSaveDir = isDolphin(key) && saveDir != null ? freeDolphinSaveDir(saveDir) : null;
+            Slot slot = new Slot(key, i, slotPath, dolphinSaveDir);
+            BUSY.put(id, slot);
             LOGGER.info("Module slot acquired: {} -> {}", key, slotPath.getFileName());
-            return new Slot(key, i, slotPath);
+            return slot;
         }
         if (cap > 0) {
             refuse("retroconsole.error.core_slot_cap",
@@ -107,9 +109,40 @@ public final class CoreModulePool {
     }
 
     public static synchronized void release(Slot slot) {
-        if (slot != null && BUSY.remove(slot.key() + "#" + slot.index())) {
-            LOGGER.info("Module slot released: {}#{}", slot.key(), slot.index());
+        if (slot == null) return;
+        String id = slot.key() + "#" + slot.index();
+        if (BUSY.get(id) != slot) return;
+        BUSY.remove(id);
+        LOGGER.info("Module slot released: {}", id);
+    }
+
+    static boolean isDolphin(String name) {
+        return name.contains("dolphin");
+    }
+
+    static synchronized boolean hasMultipleDolphinSlots() {
+        return BUSY.values().stream().filter(slot -> isDolphin(slot.key())).limit(2).count() == 2;
+    }
+
+    static void refuseDolphinParallel() {
+        refuse("retroconsole.error.dolphin_parallel", new Object[0],
+                "Cannot start another Dolphin session without memory and save directory isolation");
+    }
+
+    static void refuseSuyuProfile() {
+        refuse("retroconsole.error.suyu_profile", new Object[0], "Could not open the RetroConsole profile for Suyu");
+    }
+
+    private static Path freeDolphinSaveDir(Path root) {
+        Path candidate = root;
+        for (int n = 2; isDolphinSaveDirBusy(candidate); n++) {
+            candidate = root.resolve("dolphin-sessions").resolve(Integer.toString(n));
         }
+        return candidate;
+    }
+
+    private static boolean isDolphinSaveDirBusy(Path candidate) {
+        return BUSY.values().stream().anyMatch(slot -> candidate.equals(slot.dolphinSaveDir()));
     }
 
     private static String key(Path corePath) {
@@ -117,13 +150,13 @@ public final class CoreModulePool {
     }
 
     /** Same folder as original, dot-prefixed — DLL deps resolve; discoverCores skips. */
-    private static Path slotPath(Path corePath, int index) {
+    private static Path slotPath(Path corePath, int index, boolean portableSuyu) {
         String name = corePath.getFileName().toString();
         int dot = name.lastIndexOf('.');
         String base = dot > 0 ? name.substring(0, dot) : name;
         String ext = dot > 0 ? name.substring(dot) : "";
-        return corePath.toAbsolutePath().getParent()
-                .resolve("." + base + ".slot" + index + ext);
+        if (portableSuyu) base += ".portable";
+        return corePath.toAbsolutePath().getParent().resolve("." + base + ".slot" + index + ext);
     }
 
     /** Copy/refresh the slot file. False => slot unusable (e.g. mapped + stale). */

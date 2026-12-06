@@ -1,9 +1,12 @@
 package com.retroconsole.client;
 
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 
 /** Namespaced font: does not replace minecraft:default or the classic UI font. */
 public final class UiTypography {
@@ -21,9 +24,24 @@ public final class UiTypography {
         return SCALED_STYLES[Math.clamp(scale, 1, SCALED_STYLES.length) - 1];
     }
     private UiTypography() {}
-    /** The size-10 TTF ink sits above vanilla's nominal nine-pixel line box in 1.21.1.
-     * Keep this correction local to normal button labels; Controls uses its approved size-9 font. */
-    public static int buttonTextY(int y, int height) { return y + (height - 9) / 2 + 2; }
+    /** Optical centers of the size-10 text and size-9 key labels relative to Minecraft's draw origin. */
+    static float textY(int y, int height) { return y + height / 2.0f - 2.5f; }
+    static float bindingY(int y, int height) { return y + height / 2.0f - 1.5f; }
+
+    static void drawAtY(GuiGraphics graphics, Font font, Component text, int x, float y, int color) {
+        drawAtY(graphics, font, text.getVisualOrderText(), x, y, color);
+    }
+
+    static void drawAtY(GuiGraphics graphics, Font font, FormattedCharSequence text, int x, float y, int color) {
+        int row = Mth.floor(y);
+        graphics.pose().pushPose();
+        try {
+            graphics.pose().translate(0, y - row, 0);
+            graphics.drawString(font, text, x, row, color, false);
+        } finally {
+            graphics.pose().popPose();
+        }
+    }
 
     private static String regular(String value) { return value.replace("§l", "").replace("§L", ""); }
     public static Component text(String value) { return Component.literal(regular(value)).setStyle(style().withBold(false)); }
@@ -41,6 +59,10 @@ public final class UiTypography {
     public static int bindingWidth(Font font,String value) {return font.width(bindingText(value));}
     public static String bindingTrim(Font font,String value,int width) {
         return font.getSplitter().plainHeadByWidth(regular(value),Math.max(0,width),bindingStyle().withBold(false));
+    }
+    public static String fitBinding(Font font, String value, int width) {
+        if (bindingWidth(font, value) <= width) return value;
+        return bindingTrim(font, value, width - bindingWidth(font, "…")) + "…";
     }
     /** Font view for vanilla text editing: drawing AND hit-test metrics share the UI font. */
     public static Font editingFont(Font base) {

@@ -80,3 +80,23 @@ idea {
         downloadSources = true
     }
 }
+
+
+sourceSets.test.java.srcDir commonProject.file('src/test/java')
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    if (project.hasProperty('nativeSmokeCore')) {
+        systemProperty 'retroconsole.testCore', project.property('nativeSmokeCore')
+    }
+}
+
+tasks.register('runGamepadSmokeTest', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.retroconsole.client.input.GamepadLogicSmokeTest'
+}

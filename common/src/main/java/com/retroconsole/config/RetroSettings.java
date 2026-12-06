@@ -77,6 +77,10 @@ public final class RetroSettings {
         return source.worldMaxWidth();
     }
 
+    public static int remoteJpegQuality() {
+        return source.remoteJpegQuality();
+    }
+
     // ----- limits ----------------------------------------------------------
 
     public static int maxCoreSlots() {
@@ -203,6 +207,7 @@ public final class RetroSettings {
         default int controlDistance() { return 8; }
         default int notifyDistance() { return 256; }
         default int worldMaxWidth() { return 480; }
+        default int remoteJpegQuality() { return 90; }
 
         default int maxCoreSlots() { return 0; }
         default int maxPcsx2Sessions() { return 8; }
