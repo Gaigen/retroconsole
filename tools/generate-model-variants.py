@@ -90,33 +90,23 @@ def element(cube, textures, atlas_size, is_pad):
         "to": [cube["to"][0], cube["to"][1] + y_offset, cube["to"][2]], "faces": face_data,
     }
 
-def loading_elements(style, model, geometry):
-    groups = {child: group for group in model["outliner"] if isinstance(group, dict)
+def loading_parts(style, model, geometry):
+    groups = {child: group["name"] for group in model["outliner"] if isinstance(group, dict)
               for child in group["children"]}
-    loading = []
-    slide = {
-        "Лоток": (0, 0, -8.5),
-        "Картридж": {"cart_recess": (0, 3.25, 0), "cart_front": (0, 0, -6.0),
-                     "cart_rails": (0, 0, -5.0)}.get(style),
-    }
+    housing, mechanism, media = [], [], []
     for cube, part in zip(model["elements"], geometry):
-        group = groups.get(cube["uuid"], {})
-        name = group.get("name")
-        offset = slide.get(name)
-        if offset is not None:
-            loading.append(dict(part, **{
-                "from": [round(n + delta, 6) for n, delta in zip(part["from"], offset)],
-                "to": [round(n + delta, 6) for n, delta in zip(part["to"], offset)],
-            }))
-        elif name in ("Крышка", "Дверца"):
-            loading.append(dict(part, rotation={"origin": group["origin"], "axis": "x", "angle": 45}))
-        elif style == "disc_top" and cube["name"].startswith("Disc lid "):
-            loading.append(dict(part, rotation={"origin": [8, 4.75, 13.65], "axis": "x", "angle": 45}))
+        group = groups.get(cube["uuid"])
+        name = cube["name"]
+        if group == "Картридж" or name.startswith(("Drive/Disc ", "Drawer/Disc ")):
+            media.append(part)
+        elif group in ("Крышка", "Дверца", "Лоток") or (
+                style == "disc_top" and name.startswith("Disc lid ")):
+            mechanism.append(part)
         else:
-            loading.append(part)
-        if style == "disc_top" and cube["name"].startswith("Lid well "):
-            loading.append(top_disc_strip(part))
-    return loading
+            housing.append(part)
+        if style == "disc_top" and name.startswith("Lid well "):
+            media.append(top_disc_strip(part))
+    return housing, mechanism, media
 
 def top_disc_strip(well):
     # The disc copies the shape of the recessed well with a rim left visible.
@@ -166,15 +156,25 @@ def generate_model(entry, is_pad):
     if cartridge:
         write_json(model_dir / "loaded.json", {"parent": f"retroconsole:{prefix}/geometry",
                                               "elements": geometry})
-    loading = {"parent": f"retroconsole:{prefix}/geometry",
-               "elements": loading_elements(style, model, geometry)}
-    if style == "disc_top":
-        loading["textures"] = {"disc": "retroconsole:block/console/media_disc"}
-    write_json(model_dir / "inserting.json", loading)
+    housing, mechanism, media = loading_parts(style, model, geometry)
+    write_json(model_dir / "inserting.json", {"parent": f"retroconsole:{prefix}/geometry",
+                                             "elements": housing})
+    for part, elements in (("mechanism", mechanism), ("media", media)):
+        if not elements:
+            continue
+        write_json(model_dir / "motion" / (part + ".json"),
+                   {"parent": geom_parent, "textures": geom_textures, "elements": elements})
+        for tone in TONES:
+            materials = {"atlas": f"retroconsole:{prefix}/{tone}",
+                         "power": "retroconsole:block/console/led_loading"}
+            if style == "disc_top":
+                materials["disc"] = "retroconsole:block/console/media_disc"
+            write_json(model_dir / "motion" / f"{part}_{tone}.json",
+                       {"parent": f"retroconsole:{prefix}/motion/{part}", "textures": materials})
     for tone, power in itertools.product(TONES, POWER):
         stem = power if tone == "cream" else f"{power}_{tone}"
         parent = "inserting" if power == "loading" else (
-            "loaded" if cartridge and power == "running" else "geometry"
+            "loaded" if cartridge and power in ("standby", "running") else "geometry"
         )
         write_json(model_dir / (stem + ".json"), {
             "parent": f"retroconsole:{prefix}/{parent}",
@@ -195,7 +195,7 @@ def format_shapes(shapes):
                      for e in elements]
             groups.append(f"    private static final double[][] {name}_{state} = {{\n" +
                           "\n".join(boxes) + "\n    };")
-        expression = f"{name}_OFF" if unloaded == loaded else f"running ? {name}_RUNNING : {name}_OFF"
+        expression = f"{name}_OFF" if unloaded == loaded else f"seated ? {name}_RUNNING : {name}_OFF"
         cases.append(f"            case {name} -> {expression};")
     return """package com.retroconsole.block;
 
@@ -207,7 +207,7 @@ final class CatalogConsoleShapes {
     private CatalogConsoleShapes() {}
 
     static double[][] boxes(ConsoleStyle style, ConsoleState state) {
-        boolean running = state == ConsoleState.RUNNING;
+        boolean seated = state == ConsoleState.RUNNING || state == ConsoleState.STANDBY;
         return switch (style) {
 """ + "\n".join(cases) + """
             default -> throw new IllegalArgumentException("Unknown catalog chassis: " + style);

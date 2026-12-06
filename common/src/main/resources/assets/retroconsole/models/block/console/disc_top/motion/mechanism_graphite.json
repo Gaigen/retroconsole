@@ -1,0 +1,8 @@
+{
+  "parent": "retroconsole:block/console/disc_top/motion/mechanism",
+  "textures": {
+    "atlas": "retroconsole:block/console/disc_top/graphite",
+    "power": "retroconsole:block/console/led_loading",
+    "disc": "retroconsole:block/console/media_disc"
+  }
+}

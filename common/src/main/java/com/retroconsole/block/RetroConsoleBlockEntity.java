@@ -8,6 +8,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.util.Mth;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -147,12 +148,19 @@ public class RetroConsoleBlockEntity extends BlockEntity {
         if (level != null && !level.isClientSide()
                 && getBlockState().getValue(RetroConsoleBlock.STYLE).hasLoadingPose()) {
             loadingPoseUntil = level.getGameTime() + LOADING_POSE_TICKS;
+            syncBlockEntityToClients();
         }
     }
 
     boolean isShowingLoadingPose() {
         return level != null && level.getGameTime() < loadingPoseUntil
                 && getBlockState().getValue(RetroConsoleBlock.STYLE).hasLoadingPose();
+    }
+
+    public float loadingProgress(float partialTick) {
+        if (level == null || loadingPoseUntil == 0) return 1.0f;
+        float remaining = loadingPoseUntil - level.getGameTime() - partialTick;
+        return Mth.clamp(1.0f - remaining / LOADING_POSE_TICKS, 0.0f, 1.0f);
     }
 
     private void startEmulator() {
@@ -220,12 +228,18 @@ public class RetroConsoleBlockEntity extends BlockEntity {
         romId = tag.getString("RomId");
         coreName = tag.getString("CoreName");
         ownerId = tag.hasUUID("OwnerId") ? tag.getUUID("OwnerId") : null;
+        if (level == null || level.isClientSide()) {
+            loadingPoseUntil = tag.getLong("LoadingPoseUntil");
+        }
     }
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
         saveAdditional(tag, registries);
+        if (isShowingLoadingPose()) {
+            tag.putLong("LoadingPoseUntil", loadingPoseUntil);
+        }
         return tag;
     }
 

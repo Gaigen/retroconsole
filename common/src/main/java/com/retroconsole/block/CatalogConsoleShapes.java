@@ -462,14 +462,14 @@ final class CatalogConsoleShapes {
     private CatalogConsoleShapes() {}
 
     static double[][] boxes(ConsoleStyle style, ConsoleState state) {
-        boolean running = state == ConsoleState.RUNNING;
+        boolean seated = state == ConsoleState.RUNNING || state == ConsoleState.STANDBY;
         return switch (style) {
             case DISC_TOP -> DISC_TOP_OFF;
             case DISC_WINDOW -> DISC_WINDOW_OFF;
             case DISC_DRAWER -> DISC_DRAWER_OFF;
-            case CART_RECESS -> running ? CART_RECESS_RUNNING : CART_RECESS_OFF;
-            case CART_FRONT -> running ? CART_FRONT_RUNNING : CART_FRONT_OFF;
-            case CART_RAILS -> running ? CART_RAILS_RUNNING : CART_RAILS_OFF;
+            case CART_RECESS -> seated ? CART_RECESS_RUNNING : CART_RECESS_OFF;
+            case CART_FRONT -> seated ? CART_FRONT_RUNNING : CART_FRONT_OFF;
+            case CART_RAILS -> seated ? CART_RAILS_RUNNING : CART_RAILS_OFF;
             default -> throw new IllegalArgumentException("Unknown catalog chassis: " + style);
         };
     }
