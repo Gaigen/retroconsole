@@ -1,5 +1,6 @@
 package com.retroconsole.network;
 
+import com.retroconsole.config.CoreOptionView;
 import com.retroconsole.network.codec.*;
 import com.retroconsole.network.payload.*;
 import io.netty.buffer.*;
@@ -12,6 +13,40 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BackportCodecTest {
+ @Test void emulatorSettingsKeepCoreLabelsAndWireValues() {
+  var current = new CoreOptionView.Value("3", "Auto", CoreOptionView.Source.CORE_DEFAULT);
+  var next = new CoreOptionView.Value("1", "16:9", CoreOptionView.Source.RETROCONSOLE);
+  var option = new CoreOptionView("aspect_ratio", "Aspect Ratio", current, next, true,
+          List.of(new CoreOptionView.Choice("1", "16:9"), new CoreOptionView.Choice("3", "Auto")));
+  var packet = new RetroCoreOptionsPacket(12, new UUID(1, 2), true, RetroCoreOptionsPacket.Status.READY,
+          false, List.of(option));
+  ByteBuf buffer = Unpooled.buffer();
+  try {
+   RetroCoreOptionsPacket.LABELLED_CODEC.encode(buffer, packet);
+   assertEquals(packet, RetroCoreOptionsPacket.LABELLED_CODEC.decode(buffer));
+   assertEquals(0, buffer.readableBytes());
+   buffer.clear();
+   RetroCoreOptionsPacket.STREAM_CODEC.encode(buffer, packet);
+   var legacy = RetroCoreOptionsPacket.STREAM_CODEC.decode(buffer).options().get(0);
+   assertEquals(new CoreOptionView.Value("3", CoreOptionView.Source.CORE_DEFAULT), legacy.running());
+   assertEquals(new CoreOptionView.Choice("1", "1"), legacy.choices().get(0));
+  } finally { buffer.release(); }
+ }
+
+ @Test void controllerPortChoicesKeepIdsAndLabels() {
+  var current = new CoreOptionView.Value("Joypad (#1)", CoreOptionView.Source.CORE_DEFAULT);
+  var port = new CoreOptionView("1", "", current, current, false,
+          List.of(new CoreOptionView.Choice("257", "Analog Pad (#257)")));
+  var packet = new RetroCoreOptionsPacket(12, new UUID(1, 2), true, RetroCoreOptionsPacket.Status.READY,
+          false, List.of(port));
+  ByteBuf buffer = Unpooled.buffer();
+  try {
+   RetroCoreOptionsPacket.PORTS_CODEC.encode(buffer, packet);
+   assertEquals(packet, RetroCoreOptionsPacket.PORTS_CODEC.decode(buffer));
+   assertEquals(0, buffer.readableBytes());
+  } finally { buffer.release(); }
+ }
+
  @Test void allPayloadsRoundTrip() throws Exception {
   Set<String> ids=new HashSet<>();
   for(Field field:RetroPayloads.class.getFields()) {
@@ -21,7 +56,7 @@ class BackportCodecTest {
    Class<?> type=(Class<?>)((ParameterizedType)field.getGenericType()).getActualTypeArguments()[0];
    if (type != RetroFrameChunk.class) roundTrip(definition,sample(type));
   }
-  assertEquals(19,ids.size());
+  assertEquals(33,ids.size());
  }
  @SuppressWarnings({"rawtypes","unchecked"})
  private void roundTrip(NetPayload definition,Object original) {
@@ -47,6 +82,7 @@ class BackportCodecTest {
   if(c==byte[].class)return new byte[]{0,1,-1,127};
   if(c==UUID.class)return new UUID(1,2);
   if(c==BlockPos.class)return new BlockPos(-123,64,456);
+  if(c.isEnum())return c.getEnumConstants()[0];
   if(c.isRecord()) {
    var fields=c.getRecordComponents();Class<?>[] types=new Class<?>[fields.length];Object[] values=new Object[fields.length];
    for(int i=0;i<fields.length;i++){types[i]=fields[i].getType();values[i]=sample(fields[i].getGenericType());}

@@ -3,7 +3,11 @@ package com.retroconsole.platform;
 import com.retroconsole.config.ConfigAccess;
 import com.retroconsole.config.RetroSettings;
 import com.retroconsole.network.NetAccess;
+import com.retroconsole.network.payload.RetroPayloads;
+import net.minecraft.network.PacketSendListener;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 /**
  * NeoForge implementation of the loader facades (server + common side).
@@ -18,8 +22,13 @@ public final class NeoForgePlatform {
     private NeoForgePlatform() {}
 
     public static void init() {
-        NetAccess.setPlayerSender((player, definition, value) ->
-                PacketDistributor.sendToPlayer(player, NeoPayload.create(definition, value)));
+        NetAccess.setPlayerCapabilities((player, definition) -> definition == RetroPayloads.JPEG_FRAME
+                && NetworkRegistry.hasChannel(player.connection, NeoPayload.type(definition).id()));
+        NetAccess.setPlayerSender((player, definition, value, afterWrite) -> {
+            var payload = NeoPayload.create(definition, value);
+            if (afterWrite == null) PacketDistributor.sendToPlayer(player, payload);
+            else player.connection.send(new ClientboundCustomPayloadPacket(payload), PacketSendListener.thenRun(afterWrite));
+        });
         NetAccess.setServerSender((definition, value) ->
                 PacketDistributor.sendToServer(NeoPayload.create(definition, value)));
 

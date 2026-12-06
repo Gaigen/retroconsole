@@ -33,7 +33,7 @@ Requirements: Minecraft **1.20.1**, Forge **47.4.0** or Fabric Loader **0.16.14*
 - **Panel instead of always-on buttons** — **F4** opens/closes the panel, **F1** opens Controls, **Esc** closes the viewer while input is not captured. With keyboard/mouse capture Esc stays the game's key and **Delete** releases capture and opens the panel. The panel does not pause the core and resize no longer recreates the viewer or its subscription.
 - **Controls built from the real bindings** — a two-column table read from the live `KeyMapping`s, directions in ↑ ↓ ← → order, a smaller table font with vertical centring, ellipsis plus hover for long rebinds. Help has localized paragraph sections, two columns when wide, scrolling when narrow.
 - **Bundled UI font** — Liberation Sans (SIL OFL) with Cyrillic, rasterized per GUI scale 1–8 and used only by the new UI; the vanilla font and the classic UI are untouched.
-- **Carried fixes** — one P2 request button, **Start over** without the auto-state and without deleting SRAM, an honest "no frame yet" instead of a borrowed thumbnail, and the 0.3.1 chassis/screen appearance rework stays as it was.
+- **Carried fixes** — **Start over** without the auto-state and without deleting SRAM, an honest "no frame yet" instead of a borrowed thumbnail, and the 0.3.1 chassis/screen appearance rework stays as it was.
 
 ## What's new in 0.3.0
 
@@ -151,6 +151,168 @@ The mod auto-creates default `roms/` subfolders for built-in systems (`nes`, `sn
 - Download matching builds for your OS from the [libretro buildbot](https://buildbot.libretro.com/). The `mkxp-z` core is not hosted there — see [its section](#rpg-maker-xp--vx--vx-ace-mkxp-z).
 - A bundled headless OpenGL helper (`.libheadless_gl.dll` / `.libheadless_gl.so`) is extracted into `cores/` automatically for HW-render cores (PS2, Dreamcast, etc.).
 
+### Core options
+
+Select a core or a game in the library and open **Game settings** to edit the options
+and controller ports that the core last declared. On Windows, **Read settings from core**
+can initialize a core without loading a game. Settings that depend on the title appear
+after a game has been loaded. Changes apply on the next launch.
+On Windows, RetroConsole defaults Buildbot's Cemu core to OpenGL. Existing core
+overrides and RetroArch imports still take precedence.
+For hardware-rendered cores, open **Emulator settings → Graphics → Graphics API (RetroConsole)**
+and choose **Auto**, **OpenGL**, or **Vulkan**, then restart the game. Auto follows the core's
+settings and RetroConsole presets. An explicit selection takes precedence over the core's own
+renderer setting where the core advertises a matching value. The selected API must be supported
+by the installed core and by the graphics driver on the machine running the emulator.
+
+While a game is running, press **F4** (or your bound console menu key) in the TV and select
+**Emulator settings**. Choose graphics, audio, input, changed options, or all core options.
+Search by option name or key within the chosen section, then open an option to see its running
+value and available choices. The menu shows labels supplied by the core, while the JSON file
+uses the original option values. Selecting a value saves it to the core's JSON file. Restart the
+game on the Retro Console to apply it. On a dedicated server, operators can edit these options
+and other players can view them.
+
+After launching a game, look in `config/retroconsole/core-options/available/<core-id>.json` for the
+options the core reported, their allowed values, and the values RetroConsole would return to the
+core at launch. Cores that expose no Libretro options do not produce a catalog.
+
+To override an option, create `config/retroconsole/core-options/<core-id>.json` with the keys and
+string values from that catalog. For example, if the Dolphin catalog lists `"x2"` for
+`dolphin_efb_scale`, put this in `dolphin_libretro.json`:
+
+```json
+{
+  "dolphin_efb_scale": "x2"
+}
+```
+
+Stop and relaunch the game to apply changes. Remove an entry to return to the usual preset or
+core default. Unrecognized keys and values are logged and ignored. On a dedicated server, edit
+the file in the server's game directory. These files configure Libretro options, which are
+separate from any private configuration files the emulator writes under its system or save path.
+
+### Game saves
+
+Open **Game settings → Saves** for a game to see its battery save, manual state and auto state.
+Power the game off before archiving, restoring or swapping saves. Each file has one archive
+slot. **Swap active and archived** keeps both copies. **Continue** resumes from the active auto
+state, with the manual state as a fallback. For files the emulator manages itself, the
+singleplayer menu can open the player's save folder.
+
+On Windows, simultaneous Dolphin games owned by the same player use separate Dolphin user
+folders. The first uses the usual `User/` folder. Additional ones use `dolphin-sessions/2/User/`,
+`dolphin-sessions/3/User/`, and so on, under that player's save folder. Each folder has its own
+Dolphin memory cards and Wii NAND.
+
+For Suyu on Windows, open **Game settings → Emulator settings → Suyu profile**. RetroConsole
+selects its own profile for a new setup and keeps an existing Suyu NAND when the RetroConsole
+profile is empty. Choose either profile manually and restart the game to apply the choice.
+Each profile has its own saves.
+
+The RetroConsole profile lives in `suyu/user/` under the configured system directory. The
+existing Suyu profile usually lives in `%APPDATA%/suyu/`. Inside the selected profile, put
+extracted firmware files in `nand/system/Contents/registered/` and the Mii database at
+`nand/system/save/8000000000000030/MiiDatabase.dat`.
+
+If a game fails to open or close, attach `logs/retroconsole-core-lifecycle.log` and
+`logs/latest.log` from the side that runs the core. For Cemu, also attach its
+`Cemu/log.txt` under the configured system directory.
+
+### Importing RetroArch files
+
+RetroConsole can read exported RetroArch core options and remaps directly. Copy the file to the
+game directory that runs the core and name it using the core binary name without its extension.
+
+| What to import | Location under `config/retroconsole/core-options/` |
+|---|---|
+| Core options | `<core-id>.opt` |
+| Game options | `<core-id>/<game-name>.opt` |
+| Core input remap | `remaps/<core-id>.rmp` |
+| Game input remap | `remaps/<core-id>/<game-name>.rmp` |
+
+Use the ROM filename without its extension for `<game-name>`. A game file takes the place of
+the corresponding core file when both exist. Restart the game to apply changes. Valid
+RetroConsole JSON options and port selections take precedence over the imported values.
+
+Remaps apply to RetroPad button and stick directions for supported ports 1–4, including unbound
+inputs and device IDs the core reports for those ports. They run after the client's physical
+gamepad profile and keyboard bindings. RetroArch port reassignment, keyboard mappings, turbo,
+analog-to-D-pad modes, and physical-controller autoconfig files require separate support.
+
+### Co-op
+
+Open **F4 → Co-op** or **F4 → Controls → Choose player seat** in the TV. Select **Play as P1–P4**
+to send your Minecraft client's gamepad and keyboard input to that port. Select another
+open seat to move, or choose **Watch only** to keep viewing the game. A seat is released
+when its player closes the TV or disconnects. Players control shared P1 by default while
+that seat is open. Taking P1 reserves it until the player moves or leaves.
+
+The menu can show up to four ports. P3 and P4 appear when the core reports those ports and
+has a device enabled there. The game must also support the players you want to use.
+
+### Controller ports
+
+In the TV, open **F4 → Controls → Emulated controller types**. Select a port to see its current device,
+the source of that selection, and the devices the core reports. Picking a device saves its ID
+for the next game launch. On a dedicated server, operators can edit port settings.
+
+After launching a game, look in `config/retroconsole/core-options/available/controllers/<core-id>.json`
+for the device types the core reports for supported ports 1–4. `effectiveDevice` is the device ID sent
+to the core. Cores that do not report device types do not produce a catalog.
+
+To select a device, create `config/retroconsole/core-options/controllers/<core-id>.json`.
+Use the port number as the key and an ID listed for that port as the value. For example, if
+the catalog lists ID `257` for port 1:
+
+```json
+{
+  "1": 257
+}
+```
+
+Stop and relaunch the game to apply changes. Unconfigured ports and unsupported IDs fall back
+to the default device for that port. On a dedicated server, edit the file in the server's game directory.
+The selection tells the core which device to emulate on that port. Physical controller detection
+and button mappings still use the client's existing input path.
+
+### Gamepad profiles
+
+In the TV, open **F4 → Controls → Gamepad setup**. Find a physical button by pressing it,
+then choose its RetroPad action. Under **Sticks and triggers**, choose an output and move the
+stick or squeeze the trigger you want to assign. You can also choose any binding from the list
+with the gamepad disconnected. Bindings are saved on the client for the running core and take
+effect when you return to the game.
+
+You can edit the same profile at `config/retroconsole/gamepads/<core-id>.json` on the **client**.
+Reopen the viewer, the gamepad menu, or the in-world gamepad screen to reload manual edits.
+The core ID is the name of its binary without the extension.
+In `buttons`, keys are physical buttons in GLFW's standard gamepad layout and values are
+RetroPad buttons. In `axes`, keys are output axes and values are physical axes. Add `-` before
+a stick axis to invert it, or use `"none"` to unbind a button or axis. Omitted entries use the
+standard layout.
+
+```json
+{
+  "buttons": {"a": "a", "b": "b", "right_bumper": "r2"},
+  "axes": {"right_y": "-right_y", "left_trigger": "right_trigger", "right_trigger": "left_trigger"}
+}
+```
+
+GLFW button names are `a`, `b`, `x`, `y`, `left_bumper`, `right_bumper`, `back`, `start`,
+`guide`, `left_thumb`, `right_thumb`, and `dpad_up`, `dpad_right`, `dpad_down`, `dpad_left`.
+RetroPad names are `a`, `b`, `x`, `y`, `select`, `start`, `up`, `down`, `left`, `right`,
+`l`, `r`, `l2`, `r2`, `l3`, and `r3`. Use `left_x`, `left_y`, `right_x`, and `right_y` for
+sticks and `left_trigger` and `right_trigger` for triggers.
+
+The trigger pressure is available to cores that read analog buttons. The configured trigger
+threshold still drives digital L2/R2. Use matching Forge builds on client and server for the
+updated protocol. A Fabric client on an older server falls back to digital triggers.
+
+For controller troubleshooting, enable **Verbose Logs** under **Debug**, connect the controller,
+and open the TV viewer. The client log lists the joysticks GLFW sees, their GUIDs, and whether
+they have a gamepad mapping.
+
 ### ROMs
 
 - Put files in the matching `roms/<folder>/` subfolder. The folder name becomes a tab in the library UI.
@@ -266,6 +428,7 @@ On a **dedicated server**, edit the server’s copy (or ask the host) — client
 | `controlDistance` | 8 | Max distance to send controller input |
 | `notifyDistance` | 256 | Radius for “console stopped” notifications |
 | `worldMaxWidth` | 480 | Cap in-world frame width (fullscreen TV is not affected) |
+| `remoteJpegQuality` | 90 | JPEG quality for fullscreen streams of at least 640×360 pixels to compatible remote clients. Set to 0 for lossless streaming. |
 
 ### `[limits]` (defaults)
 
@@ -362,7 +525,10 @@ Outputs:
 - `forge/build/libs/retroconsole-0.3.4+1.20.1-forge.jar`
 - `fabric/build/libs/retroconsole-0.3.4+1.20.1-fabric.jar`
 
-To rebuild the optional headless GL native helper, use `./gradlew :forge:buildHeadlessGL` with the required platform compiler and EGL/OpenGL development headers installed. Ordinary Java builds use the prebuilt helpers.
+To rebuild the headless rendering libraries, use `./gradlew :forge:buildHeadlessGL`
+with the platform C compiler and Vulkan headers installed. Linux also requires
+EGL/OpenGL development headers. On Windows, use `C_INCLUDE_PATH` to point GCC
+at the Vulkan SDK's `Include` directory if the compiler cannot find the Vulkan headers.
 
 ## Architecture (overview)
 
@@ -402,6 +568,9 @@ This mod implements the [libretro API](https://docs.libretro.com/development/lib
 | Component | License |
 |-----------|---------|
 | [JNA](https://github.com/java-native-access/jna) | LGPL-2.1 / Apache-2.0 (dual) |
+| [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) | [Bundled license notices](common/src/main/resources/natives/libturbojpeg.LICENSE.md) and [IJG license](common/src/main/resources/natives/libturbojpeg.README.ijg) |
 | Forge / Fabric / Minecraft | See their respective terms |
 
 When distributing a build of this mod, include the [LICENSE](LICENSE) file and respect the licenses of any cores and assets you bundle alongside it.
+
+This software is based in part on the work of the Independent JPEG Group.

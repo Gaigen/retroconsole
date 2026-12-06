@@ -1,9 +1,11 @@
 package com.retroconsole.server;
 
+import com.retroconsole.client.ClientAccess;
 import com.retroconsole.emu.LibretroRuntime;
 import com.retroconsole.emu.ThreadedEmulatorRuntime;
 import com.retroconsole.config.RetroSettings;
 import com.retroconsole.network.NetAccess;
+import com.retroconsole.network.JpegVideo;
 import com.retroconsole.network.RetroAudioPayload;
 import com.retroconsole.network.RetroFramePacket;
 import com.retroconsole.network.RetroFrameChunk;
@@ -18,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Sends libretro emulator frames and audio over the network at the core's
@@ -42,6 +45,9 @@ public class FrameSenderThread extends Thread {
 
     private int[] buf;
     private int[] scaledBuf = new int[0];
+    private RetroFramePacket.Encoder encoder;
+    private JpegVideo.Encoder jpegEncoder;
+    private final Set<ServerPlayer> writingVideo = ConcurrentHashMap.newKeySet();
     private long nextFrameId;
     private static final int MAX_SINGLE_FRAME_BYTES = 900 * 1024;
     private short[] audioChunk = new short[4096];
@@ -117,6 +123,9 @@ public class FrameSenderThread extends Thread {
             Thread.currentThread().interrupt();
         } catch (Throwable t) {
             LOGGER.error("FrameSenderThread crashed for {}", consoleId, t);
+        } finally {
+            if (encoder != null) encoder.close();
+            if (jpegEncoder != null) jpegEncoder.close();
         }
     }
 
@@ -237,55 +246,86 @@ public class FrameSenderThread extends Thread {
     }
 
     /**
-     * OPTIMIZATION (was TODO(perf)): packet is built and compressed once for all
-     * recipients. RetroFramePacket.create (RGB conversion + full-frame deflate)
-     * used to run in a per-player loop.
+     * Each encoded frame is shared by viewers using its resolution and format.
      *
      * <p>TvScreen viewers get full resolution; others (in-world TV block) are
      * downscaled to {@link RetroSettings#worldMaxWidth()}.
      */
     private void sendVideoFrame(MinecraftServer server, int w, int h, List<ServerPlayer> recipients) {
         if (!canSendToServer(server)) return;
+        writingVideo.removeIf(ServerPlayer::hasDisconnected);
 
         Set<UUID> viewers = ServerConsoles.viewers(consoleId);
+        int quality = RetroSettings.remoteJpegQuality();
+        boolean useJpeg = quality > 0 && (long) w * h >= 640 * 360;
         List<ServerPlayer> fullRes = new ArrayList<>(recipients.size());
+        List<ServerPlayer> jpeg = new ArrayList<>(recipients.size());
         List<ServerPlayer> worldRes = new ArrayList<>(recipients.size());
         for (ServerPlayer p : recipients) {
-            if (p.hasDisconnected()) continue;
+            if (p.hasDisconnected() || writingVideo.contains(p)) continue;
             if (viewers.contains(p.getUUID())) {
-                fullRes.add(p);
+                if (ClientAccess.offerLocalVideo(server, p, consoleId, buf, w, h)) continue;
+                if (useJpeg && NetAccess.canSendToPlayer(p, RetroPayloads.JPEG_FRAME)) jpeg.add(p);
+                else fullRes.add(p);
             } else {
                 worldRes.add(p);
+            }
+        }
+
+        if (!jpeg.isEmpty()) {
+            long buildStartNs = System.nanoTime();
+            if (jpegEncoder == null) jpegEncoder = new JpegVideo.Encoder();
+            RetroFramePacket frame = jpegEncoder.encode(consoleId, buf, w, h, quality);
+            if (frame == null) {
+                fullRes.addAll(jpeg);
+            } else {
+                noteVideoStats(frame.compressedFrame().length, System.nanoTime() - buildStartNs);
+                for (ServerPlayer player : jpeg) {
+                    if (!canSendToServer(server)) return;
+                    if (!player.hasDisconnected()) {
+                        NetAccess.sendToPlayer(player, RetroPayloads.JPEG_FRAME, frame, trackVideo(player));
+                    }
+                }
             }
         }
 
         RetroFramePacket fullPacket = null;
         if (!fullRes.isEmpty()) {
             long buildStartNs = System.nanoTime();
-            fullPacket = RetroFramePacket.create(consoleId, buf, w, h);
+            fullPacket = encode(buf, w, h);
             noteVideoStats(fullPacket.compressedFrame().length, System.nanoTime() - buildStartNs);
             sendFrame(server, fullPacket, fullRes);
         }
 
         if (!worldRes.isEmpty()) {
-            RetroFramePacket worldPacket;
             long buildStartNs = System.nanoTime();
+            int sw = w;
+            int sh = h;
+            int[] worldPixels = buf;
             if (w > RetroSettings.worldMaxWidth()) {
-                int sw = RetroSettings.worldMaxWidth();
-                int sh = Math.max(1, Math.round((float) h * sw / w));
+                sw = RetroSettings.worldMaxWidth();
+                sh = Math.max(1, Math.round((float) h * sw / w));
                 downscale(buf, w, h, sw, sh);
-                worldPacket = RetroFramePacket.create(consoleId, scaledBuf, sw, sh);
-            } else {
-                worldPacket = fullPacket != null
-                        ? fullPacket
-                        : RetroFramePacket.create(consoleId, buf, w, h);
+                worldPixels = scaledBuf;
             }
+            var remaining = new ArrayList<ServerPlayer>(worldRes.size());
+            for (ServerPlayer player : worldRes) {
+                if (!ClientAccess.offerLocalVideo(server, player, consoleId, worldPixels, sw, sh)) remaining.add(player);
+            }
+            if (remaining.isEmpty()) return;
+            RetroFramePacket worldPacket = sw == w && fullPacket != null
+                    ? fullPacket : encode(worldPixels, sw, sh);
             if (worldPacket != fullPacket) {
                 noteVideoStats(worldPacket.compressedFrame().length,
                         System.nanoTime() - buildStartNs);
             }
-            sendFrame(server, worldPacket, worldRes);
+            sendFrame(server, worldPacket, remaining);
         }
+    }
+
+    private RetroFramePacket encode(int[] pixels, int width, int height) {
+        if (encoder == null) encoder = new RetroFramePacket.Encoder();
+        return encoder.encode(consoleId, pixels, width, height);
     }
 
     /** Send large frames in ordered parts; never recompress or reduce resolution. */
@@ -293,23 +333,32 @@ public class FrameSenderThread extends Thread {
         if (packet.compressedFrame().length <= MAX_SINGLE_FRAME_BYTES) {
             for (ServerPlayer player : recipients) {
                 if (!canSendToServer(server)) return;
-                if (!player.hasDisconnected()) NetAccess.sendToPlayer(player, RetroPayloads.FRAME, packet);
+                if (!player.hasDisconnected()) {
+                    NetAccess.sendToPlayer(player, RetroPayloads.FRAME, packet, trackVideo(player));
+                }
             }
         } else {
             var chunks = RetroFrameChunk.split(packet, nextFrameId++);
             for (ServerPlayer player : recipients) {
-                for (RetroFrameChunk chunk : chunks) {
+                for (int i = 0; i < chunks.size(); i++) {
                     if (!canSendToServer(server)) return;
                     if (player.hasDisconnected()) break;
-                    NetAccess.sendToPlayer(player, RetroPayloads.FRAME_CHUNK, chunk);
+                    var afterWrite = i == chunks.size() - 1 ? trackVideo(player) : null;
+                    NetAccess.sendToPlayer(player, RetroPayloads.FRAME_CHUNK, chunks.get(i), afterWrite);
                 }
             }
         }
     }
 
+    // Let Netty finish the last write before queuing another frame for this player.
+    private Runnable trackVideo(ServerPlayer player) {
+        writingVideo.add(player);
+        return () -> writingVideo.remove(player);
+    }
+
     /**
      * Every 10 s while frames are streaming: fps, compressed KB per frame and the
-     * time spent building the packet (RGB conversion + deflate). The KB/s number is
+     * time spent encoding the frame. The KB/s number is
      * what Minecraft's Netty then re-compresses and puts on the wire — if it is in
      * the megabytes per second, the stream is what makes the server feel laggy.
      */
@@ -411,10 +460,14 @@ public class FrameSenderThread extends Thread {
 
     void stopAndJoin() {
         stopSender();
-        try {
-            join(3000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+        boolean interrupted = false;
+        while (isAlive()) {
+            try {
+                join();
+            } catch (InterruptedException e) {
+                interrupted = true;
+            }
         }
+        if (interrupted) Thread.currentThread().interrupt();
     }
 }

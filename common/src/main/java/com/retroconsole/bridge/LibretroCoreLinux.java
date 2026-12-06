@@ -78,7 +78,11 @@ class RetroHwRenderCallback extends Structure {
 public class LibretroCoreLinux extends LibretroCore {
 
     public static LibretroCoreLinux create(Path corePath, String systemDir, String saveDir) {
-        return new LibretroCoreLinux(corePath, systemDir, saveDir);
+        return create(corePath, systemDir, saveDir, null, null);
+    }
+
+    static LibretroCoreLinux create(Path corePath, String systemDir, String saveDir, Path optionsDir, Path romPath) {
+        return new LibretroCoreLinux(corePath, systemDir, saveDir, optionsDir, romPath);
     }
 
     private static final Logger LOGGER = LoggerFactory.getLogger("LibretroCore");
@@ -121,6 +125,8 @@ public class LibretroCoreLinux extends LibretroCore {
 
     // HW render state
     private boolean hwRenderActive = false;
+    private final VulkanRender vulkan = new VulkanRender();
+    private int[] vulkanScratch;
     private boolean hwGpuLoggedOnEmulatorThread = false;
     private boolean hwBottomLeftOrigin = true;
     private boolean headlessGlReady = false;
@@ -211,8 +217,8 @@ public class LibretroCoreLinux extends LibretroCore {
     /** Cached retro_get_system_info().need_fullpath, read once after retro_init(). */
     private boolean needFullpath = false;
 
-    private LibretroCoreLinux(Path corePath, String systemDir, String saveDir) {
-        super(corePath);
+    private LibretroCoreLinux(Path corePath, String systemDir, String saveDir, Path optionsDir, Path romPath) {
+        super(corePath, optionsDir, romPath);
         this.corePath = corePath;              // FIX: was not assigned → NPE in isXxxCore()
         LOGGER.info("Loading libretro core: {}", corePath);
 
@@ -264,6 +270,7 @@ public class LibretroCoreLinux extends LibretroCore {
 
         // Video — frames from core
         videoCallback = (data, width, height, pitch) -> {
+            if (vulkan.video(data, width, height)) return;
             if (width <= 0 || height <= 0) {
                 if (hwRenderActive) newFrame = true;
                 return;
@@ -329,14 +336,19 @@ public class LibretroCoreLinux extends LibretroCore {
                 return pollMouse(id);
             }
             if (device == LibretroBridge.RETRO_DEVICE_JOYPAD) {
+                var portRemap = remap.port(port);
+                if (portRemap != null) {
+                    return portRemap.joypad(index, id, joypadState[port], analogState[port], gamepadTriggerButtons(port));
+                }
                 if (id == LibretroBridge.RETRO_DEVICE_ID_JOYPAD_MASK) {
-                    int mask = 0;
+                    int mask = gamepadTriggerButtons(port);
                     for (int i = 0; i < 21; i++)
                         if (joypadState[port].get(i) != 0) mask |= (1 << i);
                     return (short) mask;
                 }
-                if (index == 0 && id >= 0 && id < 21)
-                    return (short) joypadState[port].get(id);
+                if (index == 0 && id >= 0 && id < 21) {
+                    return (short) (joypadState[port].get(id) | ((gamepadTriggerButtons(port) >>> id) & 1));
+                }
             }
             if (device == LibretroBridge.RETRO_DEVICE_POINTER) {
                 if (port != 0) return (short) 0; // pointer only on port 0
@@ -356,6 +368,12 @@ public class LibretroCoreLinux extends LibretroCore {
                 };
             }
             if (device == LibretroBridge.RETRO_DEVICE_ANALOG) {
+                var portRemap = remap.port(port);
+                if (portRemap != null) {
+                    return portRemap.analog(index, id, joypadState[port], analogState[port],
+                            gamepadTriggerPressure(port, 0, triggerState[port].get(0)),
+                            gamepadTriggerPressure(port, 1, triggerState[port].get(1)));
+                }
                 if (index == LibretroBridge.RETRO_DEVICE_INDEX_ANALOG_LEFT) {
                     if (id == LibretroBridge.RETRO_DEVICE_ID_ANALOG_X) return (short) analogState[port].get(0);
                     if (id == LibretroBridge.RETRO_DEVICE_ID_ANALOG_Y) return (short) analogState[port].get(1);
@@ -366,9 +384,9 @@ public class LibretroCoreLinux extends LibretroCore {
                 }
                 if (index == LibretroBridge.RETRO_DEVICE_INDEX_ANALOG_BUTTON) {
                     if (id == LibretroBridge.RETRO_DEVICE_ID_JOYPAD_L ||
-                        id == LibretroBridge.RETRO_DEVICE_ID_JOYPAD_L2) return (short) triggerState[port].get(0);
+                        id == LibretroBridge.RETRO_DEVICE_ID_JOYPAD_L2) return gamepadTriggerPressure(port, 0, triggerState[port].get(0));
                     if (id == LibretroBridge.RETRO_DEVICE_ID_JOYPAD_R ||
-                        id == LibretroBridge.RETRO_DEVICE_ID_JOYPAD_R2) return (short) triggerState[port].get(1);
+                        id == LibretroBridge.RETRO_DEVICE_ID_JOYPAD_R2) return gamepadTriggerPressure(port, 1, triggerState[port].get(1));
                 }
             }
             return (short) 0;
@@ -687,6 +705,7 @@ public class LibretroCoreLinux extends LibretroCore {
     // =====================================================================
 
     private boolean handleEnvironment(int cmd, Pointer data) {
+        if (VulkanRender.handlesEnvironment(cmd)) return vulkan.environment(cmd, data);
         if (cmd == 0x1002f) { // GET_SAVESTATE_CONTEXT and other raw requests
             if (data != null) data.setInt(0, 3);
             return true;
@@ -759,18 +778,24 @@ public class LibretroCoreLinux extends LibretroCore {
                 return true;
             }
             case LibretroEnvironment.SET_VARIABLES -> {
-                LOGGER.info("Core requesting SET_VARIABLES");
-                if (data != null) handleSetVariables(data);
+                // Keep the existing Linux fallback for legacy SET_VARIABLES cores.
+                options.readVariables(data, this::registerCoreOption, true);
                 return true;
             }
             case LibretroEnvironment.SET_CORE_OPTIONS -> {
-                LOGGER.info("Core requesting SET_CORE_OPTIONS");
-                if (data != null) handleSetCoreOptions(data);
+                options.readStructured(data, false, false, this::registerCoreOption);
+                return true;
+            }
+            case LibretroEnvironment.SET_CORE_OPTIONS_INTL -> {
+                options.readStructured(data, false, true, this::registerCoreOption);
                 return true;
             }
             case LibretroEnvironment.SET_CORE_OPTIONS_V2 -> {
-                LOGGER.info("Core requesting SET_CORE_OPTIONS_V2");
-                if (data != null) handleSetCoreOptionsV2(data);
+                options.readStructured(data, true, false, this::registerCoreOption);
+                return true;
+            }
+            case LibretroEnvironment.SET_CORE_OPTIONS_V2_INTL -> {
+                options.readStructured(data, true, true, this::registerCoreOption);
                 return true;
             }
             case LibretroEnvironment.GET_VARIABLE -> {
@@ -827,6 +852,7 @@ public class LibretroCoreLinux extends LibretroCore {
                 return true;
             }
             case LibretroEnvironment.SET_CONTROLLER_INFO -> {
+                controllers.capture(data);
                 return true;
             }
             case LibretroEnvironment.SET_GEOMETRY -> {
@@ -863,6 +889,10 @@ public class LibretroCoreLinux extends LibretroCore {
                 return true;
             }
             case LibretroEnvironment.GET_PREFERRED_HW_RENDER -> {
+                if (data != null && options.renderApi() == CoreRenderApi.VULKAN && VulkanRender.available()) {
+                    data.setInt(0, LibretroEnvironment.RETRO_HW_CONTEXT_VULKAN);
+                    return true;
+                }
                 if (data != null && supportsHwRender()) {
                     int preferred = isPpssppCore() ? 1 : LibretroEnvironment.RETRO_HW_CONTEXT_OPENGL_CORE;
                     data.setInt(0, preferred);
@@ -909,11 +939,6 @@ public class LibretroCoreLinux extends LibretroCore {
             case LibretroEnvironment.SET_MESSAGE_EXT -> {
                 // retro_message_ext { const char *msg; unsigned level; unsigned duration; … }
                 logCoreMessage(data, data != null ? data.getInt(Native.POINTER_SIZE) : -1);
-                return true;
-            }
-            case LibretroEnvironment.SET_CORE_OPTIONS_V2_INTL -> {
-                LOGGER.info("Core requesting SET_CORE_OPTIONS_V2_INTL");
-                if (data != null) handleSetCoreOptionsV2Intl(data);
                 return true;
             }
             case 45 -> { // GET_VFS_INTERFACE
@@ -1073,11 +1098,15 @@ public class LibretroCoreLinux extends LibretroCore {
         asyncAudioPump = null;
         if (t == null) return;
         t.interrupt();
-        try {
-            t.join(1000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+        boolean interrupted = false;
+        while (t.isAlive()) {
+            try {
+                t.join();
+            } catch (InterruptedException e) {
+                interrupted = true;
+            }
         }
+        if (interrupted) Thread.currentThread().interrupt();
         LOGGER.info("Async audio pump stopped");
     }
 
@@ -1128,17 +1157,26 @@ public class LibretroCoreLinux extends LibretroCore {
             default -> "UNKNOWN(" + ctxType + ")";
         };
         LOGGER.info("Core requests HW render: context_type={} ({})", ctxType, ctxName);
+        if (!allowRenderContext(ctxType)) return false;
 
+        if (ctxType == LibretroEnvironment.RETRO_HW_CONTEXT_VULKAN) {
+            if (gameLoaded || !vulkan.request(data)) return false;
+            if (hwRenderActive && glCtx != null) rawHlg().hlg_release(glCtx);
+            hwRenderActive = false;
+            return true;
+        }
+        if (vulkan.ready()) return false;
         if (ctxType == 0) {
             LOGGER.info("HW render NONE accepted (software renderer)");
             hwRenderActive = false;
+            vulkan.cancelRequest();
             return true;
         }
         if (!supportsHwRender()) {
             LOGGER.info("Rejecting {} — no HW render bridge", ctxName);
             return false;
         }
-        // Mesa: OpenGL / OpenGL Core / GLES3 (no Vulkan). Check BEFORE init —
+        // Check the supported EGL context types before initializing the context.
         // do not create a context we will reject immediately.
         if (ctxType != 1 && ctxType != 3 && ctxType != 4) {
             LOGGER.info("Rejecting {} — only OpenGL contexts supported", ctxName);
@@ -1188,6 +1226,7 @@ public class LibretroCoreLinux extends LibretroCore {
         }
 
         hwRenderActive = true;
+        vulkan.cancelRequest();
         LOGGER.info("HW render context provided for {} (headless EGL, ctx={})", ctxName, glCtx);
         return true;
     }
@@ -1241,12 +1280,6 @@ public class LibretroCoreLinux extends LibretroCore {
 
     /** See LibretroCoreWindows: one WARN per distinct unknown env command, not per call. */
     private final java.util.Set<Integer> warnedEnvCmds = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
-    private static final int CORE_OPT_VALUE_SIZE = Native.POINTER_SIZE * 2;
-    private static final int CORE_OPT_DEF_V1_SIZE =
-            Native.POINTER_SIZE * 3 + 128 * CORE_OPT_VALUE_SIZE + Native.POINTER_SIZE;
-    private static final int CORE_OPT_DEF_V2_SIZE =
-            Native.POINTER_SIZE * 6 + 128 * CORE_OPT_VALUE_SIZE + Native.POINTER_SIZE;
 
     private void registerCoreOption(String key, String defaultValue) {
         if (key == null || key.isEmpty()) return;
@@ -1306,60 +1339,41 @@ public class LibretroCoreLinux extends LibretroCore {
         };
     }
 
-    private void walkCoreOptionDefinitions(Pointer arrayBase, int structSize) {
-        long offset = 0;
-        while (true) {
-            Pointer keyPtr = arrayBase.getPointer(offset);
-            if (keyPtr == null) break;
-            String key = keyPtr.getString(0);
-            if (key == null || key.isEmpty()) break;
-            Pointer defPtr = arrayBase.share(offset);
-            Pointer defaultPtr = defPtr.getPointer(structSize - Native.POINTER_SIZE);
-            String defaultValue = defaultPtr != null ? defaultPtr.getString(0) : "";
-            registerCoreOption(key, defaultValue != null ? defaultValue : "");
-            offset += structSize;
+    private String resolveCoreOption(String key) {
+        String renderOverride = options.renderOverride(key);
+        if (renderOverride != null) return renderOverride;
+        String configured = options.override(key);
+        return configured != null ? configured : coreOptionFallback(key);
+    }
+
+    @Override
+    public void publishCoreSettings(boolean onlyMissing) {
+        options.writeCatalog(this::resolveCoreOption, this::coreOptionFallback, onlyMissing);
+        controllers.writeCatalog(onlyMissing);
+    }
+
+    private String coreOptionFallback(String key) {
+        String val = coreOptions.get(key);
+        // Genesis Plus GX: force full-frame rendering — "single field" causes
+        // visible vertical jitter on non-interlaced (digital) displays.
+        if ("genesis_plus_gx_render".equals(key)) val = "full frame";
+        if ((val == null || val.isEmpty()) && key.startsWith("ppsspp_"))
+            val = applyPpssppDefault(key, "");
+        if (key.startsWith("pcsx2_"))
+            val = applyPcsx2Default(key, val != null ? val : "");
+        if (key.startsWith("pcsx_rearmed_"))
+            val = applyPcsxRearmedDefault(key, val != null ? val : "");
+        if (key.startsWith("flycast_") || key.startsWith("reicast_"))
+            val = applyFlycastDefault(key, val != null ? val : "");
+        if (key.startsWith("doom_"))
+            val = applyBoom3Default(key, val != null ? val : "");
+        if (key.startsWith("desmume_"))
+            val = applyDesmumeDefault(key, val != null ? val : "");
+        if ((val == null || val.isEmpty()) && "pcsx2_bios".equals(key)) {
+            val = findFirstPcsx2BiosFilename();
+            if (val != null) LOGGER.info("PCSX2 bios auto-selected: {}", val);
         }
-    }
-
-    private void handleSetCoreOptions(Pointer data) {
-        walkCoreOptionDefinitions(data, CORE_OPT_DEF_V1_SIZE);
-    }
-
-    private void handleSetCoreOptionsV2(Pointer data) {
-        Pointer definitions = data.getPointer(Native.POINTER_SIZE);
-        if (definitions != null) walkCoreOptionDefinitions(definitions, CORE_OPT_DEF_V2_SIZE);
-    }
-
-    /** {@code retro_core_options_v2_intl} → parse {@code us->definitions}. */
-    private void handleSetCoreOptionsV2Intl(Pointer data) {
-        Pointer usPtr = data.getPointer(0);
-        if (usPtr == null) return;
-        Pointer definitions = usPtr.getPointer(Native.POINTER_SIZE);
-        if (definitions != null) walkCoreOptionDefinitions(definitions, CORE_OPT_DEF_V2_SIZE);
-    }
-
-    private void handleSetVariables(Pointer data) {
-        // retro_variable: { const char* key; const char* value; }, null key = end.
-        // value = "desc; opt1|opt2|..." — default is the last option.
-        long offset = 0;
-        while (true) {
-            Pointer keyPtr = data.getPointer(offset);
-            if (keyPtr == null) break;
-            String key = keyPtr.getString(0);
-            offset += Native.POINTER_SIZE;
-
-            Pointer valPtr = data.getPointer(offset);
-            String value = valPtr != null ? valPtr.getString(0) : "";
-            offset += Native.POINTER_SIZE;
-
-            String defaultValue = "";
-            if (value.contains(";")) {
-                String opts = value.substring(value.indexOf(';') + 1).trim();
-                String[] parts = opts.split("\\|");
-                if (parts.length > 0) defaultValue = parts[parts.length - 1].trim();
-            }
-            registerCoreOption(key, defaultValue);
-        }
+        return val;
     }
 
     private boolean handleGetVariable(Pointer data) {
@@ -1376,29 +1390,12 @@ public class LibretroCoreLinux extends LibretroCore {
             String key = keyPtr.getString(0);
             if (key == null || key.isEmpty()) return false;
 
-            String val = coreOptions.get(key);
-            // Genesis Plus GX: force full-frame rendering — "single field" causes
-            // visible vertical jitter on non-interlaced (digital) displays.
-            if ("genesis_plus_gx_render".equals(key)) val = "full frame";
-            if ((val == null || val.isEmpty()) && key.startsWith("ppsspp_"))
-                val = applyPpssppDefault(key, "");
-            if (key.startsWith("pcsx2_"))
-                val = applyPcsx2Default(key, val != null ? val : "");
-            if (key.startsWith("pcsx_rearmed_"))
-                val = applyPcsxRearmedDefault(key, val != null ? val : "");
-            if (key.startsWith("flycast_") || key.startsWith("reicast_"))
-                val = applyFlycastDefault(key, val != null ? val : "");
-            if (key.startsWith("doom_"))
-                val = applyBoom3Default(key, val != null ? val : "");
-            if (key.startsWith("desmume_"))
-                val = applyDesmumeDefault(key, val != null ? val : "");
-            if ((val == null || val.isEmpty()) && "pcsx2_bios".equals(key)) {
-                val = findFirstPcsx2BiosFilename();
-                if (val != null) LOGGER.info("PCSX2 bios auto-selected: {}", val);
-            }
+            String val = resolveCoreOption(key);
             if (val != null && !val.isEmpty()) {
-                Memory valMem = new Memory(val.length() + 1);
-                valMem.setString(0, val);
+                byte[] bytes = val.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                Memory valMem = new Memory(bytes.length + 1L);
+                valMem.write(0, bytes, 0, bytes.length);
+                valMem.setByte(bytes.length, (byte) 0);
                 allocatedVarMemory.add(valMem);
                 data.setPointer(Native.POINTER_SIZE, valMem);
                 return true;
@@ -1433,6 +1430,14 @@ public class LibretroCoreLinux extends LibretroCore {
      * @return true if the core accepted the game
      */
     public boolean loadGame(Path romPath) {
+        try {
+            return loadGameImpl(romPath);
+        } finally {
+            publishCoreSettings(false);
+        }
+    }
+
+    private boolean loadGameImpl(Path romPath) {
         loadedGamePath = romPath.toString();
 
         var info = new LibretroBridge.RetroGameInfo();
@@ -1481,11 +1486,28 @@ public class LibretroCoreLinux extends LibretroCore {
             seedSharedCitraFiles();
         }
 
+        boolean requireVulkan = options.renderApi() == CoreRenderApi.VULKAN;
+        if (requireVulkan && !VulkanRender.available()) throw renderApiUnavailable();
         boolean ok = core.retro_load_game(info);
         gameLoaded = ok;
         if (ok) {
+            if (renderApiMismatch(hwRenderActive, vulkan.requested())) throw renderApiUnavailable();
+            if (vulkan.requested()) {
+                try {
+                    if (!vulkan.open()) {
+                        if (requireVulkan) throw renderApiUnavailable();
+                        return false;
+                    }
+                } catch (RenderApiUnavailable e) {
+                    throw e;
+                } catch (Throwable t) {
+                    LOGGER.error("Vulkan context_reset failed", t);
+                    if (requireVulkan) throw renderApiUnavailable();
+                    return false;
+                }
+            }
             LOGGER.info("Game loaded: {}", romPath.getFileName());
-            registerControllerPorts();
+            controllers.apply(core, isFlycastCore());
 
             var avInfo = new LibretroBridge.RetroSystemAVInfo();
             core.retro_get_system_av_info(avInfo);
@@ -1521,22 +1543,9 @@ public class LibretroCoreLinux extends LibretroCore {
             }
         } else {
             LOGGER.error("Core rejected game: {}", romPath.getFileName());
+            checkRenderApiRejected();
         }
         return ok;
-    }
-
-    private void registerControllerPorts() {
-        if (isFlycastCore()) {
-            core.retro_set_controller_port_device(0, LibretroBridge.RETRO_DEVICE_JOYPAD);
-            core.retro_set_controller_port_device(1, LibretroBridge.RETRO_DEVICE_JOYPAD);
-            for (int port = 2; port < 4; port++)
-                core.retro_set_controller_port_device(port, LibretroBridge.RETRO_DEVICE_NONE);
-            LOGGER.info("Flycast: controller ports 0-1 registered as JOYPAD (VMU slot A1 active)");
-        } else {
-            core.retro_set_controller_port_device(0, LibretroBridge.RETRO_DEVICE_JOYPAD);
-            core.retro_set_controller_port_device(1, LibretroBridge.RETRO_DEVICE_JOYPAD);
-            LOGGER.info("Controller ports 0-1 registered as JOYPAD (co-op ready)");
-        }
     }
 
     /** Run one frame (called from ThreadedEmulatorRuntime). */
@@ -1566,7 +1575,12 @@ public class LibretroCoreLinux extends LibretroCore {
         tickFrameTimeBeforeRun();
         // Keyboard callbacks are only valid from the core thread.
         flushKeyboardEvents();
-        core.retro_run();
+        if (vulkan.ready()) vulkan.begin();
+        try {
+            core.retro_run();
+        } finally {
+            if (vulkan.ready()) finishVulkanFrame();
+        }
         // Threaded audio runs on its own clock, not on the video frame — but it must not
         // start earlier either: cores boot inside the first retro_run and would render
         // audio into a ring nobody drains yet.
@@ -1601,8 +1615,27 @@ public class LibretroCoreLinux extends LibretroCore {
         }
     }
 
+    private void finishVulkanFrame() {
+        boolean capture = !newFrame;
+        vulkan.finish(capture);
+        if (!capture) return;
+        VulkanRender.Frame frame = vulkan.take(vulkanScratch);
+        if (frame == null) return;
+        synchronized (frameLock) {
+            vulkanScratch = frameBuffer;
+            frameBuffer = frame.pixels();
+            frameWidth = frame.width();
+            frameHeight = frame.height();
+            newFrame = true;
+        }
+    }
+
     public int getWidth()  { synchronized (frameLock) { return frameWidth; } }
     public int getHeight() { synchronized (frameLock) { return frameHeight; } }
+
+    @Override public int coreExitCode() { return vulkan.errorCode(); }
+
+    @Override public String coreExitMessage() { return vulkan.errorMessage(); }
 
     @Override public double getTimingFps() { return timingFps; }
     @Override public boolean prefersAvLockstep() { return isPcsx2Core(); }
@@ -1795,6 +1828,8 @@ public class LibretroCoreLinux extends LibretroCore {
         if (core != null) {
             // The pump calls into the core; it must be gone before unload/deinit.
             stopAsyncAudioPump();
+            vulkan.idle();
+            vulkan.destroyContext();
             if (gameLoaded) {
                 try {
                     core.retro_unload_game();
@@ -1811,6 +1846,8 @@ public class LibretroCoreLinux extends LibretroCore {
             }
             core = null;
         }
+        vulkan.close();
+        vulkanScratch = null;
         // Fully release OUR GL instance (singleton context used to leak)
         if (glCtx != null) {
             try {

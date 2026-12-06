@@ -1,5 +1,7 @@
 package com.retroconsole.platform;
 import com.retroconsole.client.ClientPacketHandlers;
+import com.retroconsole.network.JpegVideo;
+import com.retroconsole.network.RetroFramePacket;
 import com.retroconsole.network.payload.*;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -8,12 +10,23 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import io.netty.handler.codec.DecoderException;
 import java.util.function.Supplier;
 public final class ForgeNetwork {
- private static final String VERSION="1.20.1-2";
+ private static final String VERSION="1.20.1-8";
  public static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(new ResourceLocation("retroconsole","main"),()->VERSION,VERSION::equals,VERSION::equals);
+ private static final String JPEG_VERSION = "1";
+ public static final SimpleChannel JPEG_CHANNEL = NetworkRegistry.newSimpleChannel(
+        new ResourceLocation("retroconsole", "frame_jpeg"), () -> JPEG_VERSION,
+        NetworkRegistry.acceptMissingOr(JPEG_VERSION), NetworkRegistry.acceptMissingOr(JPEG_VERSION));
  public record ToClient(NetPayload<?> definition,Object value){}
  public record ToServer(NetPayload<?> definition,Object value){}
  private ForgeNetwork(){}
  public static void registerPackets(){
+  JPEG_CHANNEL.messageBuilder(RetroFramePacket.class, 0, NetworkDirection.PLAY_TO_CLIENT)
+   .encoder((frame, buf) -> JpegVideo.STREAM_CODEC.encode(buf, frame))
+   .decoder(JpegVideo.STREAM_CODEC::decode)
+   .consumerNetworkThread((frame, ctx) -> {
+    ClientPacketHandlers.handler(RetroPayloads.JPEG_FRAME).handle(frame, new ForgeContext(ctx.get()));
+    ctx.get().setPacketHandled(true);
+   }).add();
   CHANNEL.messageBuilder(ToClient.class,0,NetworkDirection.PLAY_TO_CLIENT)
    .encoder((m,b)->write(m.definition(),m.value(),b,RetroPayloads.CLIENT_BOUND))
    .decoder(b->{var v=read(b,RetroPayloads.CLIENT_BOUND);return new ToClient(v.definition(),v.value());})

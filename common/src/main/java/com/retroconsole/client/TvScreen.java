@@ -2,6 +2,7 @@ package com.retroconsole.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.retroconsole.block.RetroConsoleBlockEntity;
 import com.retroconsole.client.bezel.BezelSettingsScreen;
 import com.retroconsole.client.bezel.TvBezelRenderer;
 import com.retroconsole.client.input.CoreInputProfile;
@@ -14,7 +15,8 @@ import com.retroconsole.client.library.PlayStats;
 import com.retroconsole.client.library.SaveStates;
 import com.retroconsole.client.library.SoundPrefs;
 import com.retroconsole.network.NetAccess;
-import com.retroconsole.network.RetroCoopPacket;
+import com.retroconsole.network.RetroCoopState;
+import com.retroconsole.network.RetroCoreOptionsPacket;
 import com.retroconsole.network.RetroKeyPacket;
 import com.retroconsole.network.RetroPointerPacket;
 import com.retroconsole.network.RetroPowerOffPacket;
@@ -22,7 +24,6 @@ import com.retroconsole.network.RetroSaveStatePacket;
 import com.retroconsole.network.RetroViewPacket;
 import com.retroconsole.network.payload.RetroPayloads;
 import net.minecraft.Util;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -34,9 +35,7 @@ import net.minecraft.sounds.SoundEvents;
 
 import net.minecraft.util.Mth;
 import java.nio.file.Files;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -70,7 +69,6 @@ public class TvScreen extends TrackedWidgetScreen {
     /** Screen opened = the moment the game was requested; the boot indicator counts from here. */
     private final long openedAtMs = System.currentTimeMillis();
     private boolean closed;
-    private boolean showHints;
 
     private int[] thumbPixels;
     private int thumbW;
@@ -89,7 +87,6 @@ public class TvScreen extends TrackedWidgetScreen {
     private boolean sentPpressed;
     private long lastPointerSendMs;
     private boolean virtualStylus;
-    private boolean coopP2;
 
     /** Relative-mouse capture for keyboard+mouse cores (Doom 3); unused otherwise. */
     private final MouseCapture mouse;
@@ -101,6 +98,10 @@ public class TvScreen extends TrackedWidgetScreen {
     }
 
     public TvScreen(BlockPos consolePos, UUID consoleId, String romId, String systemId) {
+        this(consolePos, consoleId, romId, systemId, selectedCoreAt(consolePos));
+    }
+
+    public TvScreen(BlockPos consolePos, UUID consoleId, String romId, String systemId, String coreId) {
         super(ModTexts.c("gui.title"));
         this.consolePos = consolePos;
         this.consoleId = consoleId;
@@ -108,9 +109,17 @@ public class TvScreen extends TrackedWidgetScreen {
         this.displayName = prettyName(this.romId);
         this.inputProfile = CoreInputProfile.forSystemId(systemId);
         this.input = new RetroInputSender(consolePos);
-        this.gamepad = new GamepadPoller(this.input);
+        this.gamepad = new GamepadPoller(this.input, coreId);
         this.mouse = new MouseCapture(consolePos);
-        this.menu = modern ? new TvMenu(this) : null;
+        this.menu = new TvMenu(this);
+    }
+
+    static String selectedCoreAt(BlockPos pos) {
+        var level = Minecraft.getInstance().level;
+        if (level != null && level.getBlockEntity(pos) instanceof RetroConsoleBlockEntity console) {
+            return console.getCoreName();
+        }
+        return "";
     }
 
     @Override protected void repositionElements() {
@@ -138,7 +147,8 @@ public class TvScreen extends TrackedWidgetScreen {
         }
         // Covers a login that raced the connection: mute is a server-side filter.
         ClientAudioHandler.syncMuteToServer();
-        if (modern) { menu.resize(minecraft,width,height); return; }
+        menu.resize(minecraft,width,height);
+        if (modern) return;
 
         int y = this.height - BAR_HEIGHT + 2;
         int h = BAR_HEIGHT - 4;
@@ -151,17 +161,15 @@ public class TvScreen extends TrackedWidgetScreen {
         }), barLeft, y, widths[0], h);
         barLeft = addLeft(Button.builder(ModTexts.c("tv.controls"), b -> {
             blip(1.2f);
-            showHints = !showHints;
+            menu.open(TvMenu.Page.CONTROLS);
         }), barLeft, y, widths[1], h);
         barLeft = addLeft(Button.builder(ModTexts.c("tv.bezel"), b -> {
             blip(1.0f);
             minecraft.setScreen(new BezelSettingsScreen(this));
         }), barLeft, y, widths[2], h);
-        barLeft = addLeft(Button.builder(Component.literal("P2 Join"), b -> {
+        barLeft = addLeft(Button.builder(ModTexts.c("play.coop"), b -> {
             blip(1.0f);
-            coopP2 = !coopP2;
-            NetAccess.sendToServer(RetroPayloads.COOP, new RetroCoopPacket(consolePos, coopP2));
-            b.setMessage(Component.literal(coopP2 ? "P2 Leave" : "P2 Join"));
+            menu.open(TvMenu.Page.COOP);
         }), barLeft, y, widths[3], h);
 
         int barRight = this.width - 4;
@@ -185,21 +193,21 @@ public class TvScreen extends TrackedWidgetScreen {
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(guiGraphics);
-        if (!modern || !menu.isOpen()) mouse.poll(minecraft);
+        if (!menu.isOpen()) mouse.poll(minecraft);
         renderTvFrame(guiGraphics);
         TvBezelRenderer.render(guiGraphics, videoWidth(), height, modern ? 0 : BAR_HEIGHT,
                 frameX, frameY, frameW, frameH, Util.getMillis());
-        if (!modern) {
+        if (menu.isOpen()) {
+            menu.render(guiGraphics,mouseX,mouseY,partialTick);
+        } else if (!modern) {
             renderBar(guiGraphics);
             renderTrackedWidgets(guiGraphics, mouseX, mouseY, partialTick);
-        } else if(menu.isOpen()) menu.render(guiGraphics,mouseX,mouseY,partialTick);
-        else if (frameX >= 74 && System.currentTimeMillis()-openedAtMs < 6000) {
+        } else if (frameX >= 74 && System.currentTimeMillis()-openedAtMs < 6000) {
             guiGraphics.drawString(font,UiTypography.text(ModTexts.s("play.open_hint",ModKeys.OPEN_MENU.getTranslatedKeyMessage().getString())),8,height-18,0xFFADB7C8,false);
         }
-        if ((!modern || !menu.isOpen()) && inputProfile == CoreInputProfile.TOUCH_DUAL_SCREEN) {
+        if (!menu.isOpen() && inputProfile == CoreInputProfile.TOUCH_DUAL_SCREEN) {
             renderTouchCursor(guiGraphics);
         }
-        if (!modern && showHints) renderHintsOverlay(guiGraphics);
     }
 
     @Override
@@ -207,7 +215,7 @@ public class TvScreen extends TrackedWidgetScreen {
         guiGraphics.fill(0, 0, this.width, this.height, 0xFF000000);
     }
 
-    private int videoWidth() { return modern ? menu.videoWidth() : width; }
+    private int videoWidth() { return menu.videoWidth(); }
 
     private void renderTvFrame(GuiGraphics guiGraphics) {
         ClientConsoles.ScreenEntry entry = ClientConsoles.getScreen(consoleId);
@@ -313,7 +321,7 @@ public class TvScreen extends TrackedWidgetScreen {
         guiGraphics.fill(0, this.height - BAR_HEIGHT, this.width, this.height, COL_PANEL_2);
         guiGraphics.fill(0, this.height - BAR_HEIGHT, this.width, this.height - BAR_HEIGHT + 1, COL_EDGE);
         // Draw only into the gap the widgets leave free, otherwise a narrow
-        // window pushes the text over the P2 Join button.
+        // window pushes the text over the co-op button.
         int avail = barTextRight - barTextLeft;
         if (avail < 16) return;
         int centerY = this.height - BAR_HEIGHT / 2 - 4;
@@ -331,97 +339,6 @@ public class TvScreen extends TrackedWidgetScreen {
         }
     }
 
-    private void renderHintsOverlay(GuiGraphics g) {
-        List<String> left = new ArrayList<>();
-        left.add(ModTexts.s("tv.hints.buttons"));
-        left.add(line(ModKeys.BTN_A, "A"));
-        left.add(line(ModKeys.BTN_B, "B"));
-        left.add(line(ModKeys.BTN_X, "X"));
-        left.add(line(ModKeys.BTN_Y, "Y"));
-        left.add(line(ModKeys.BTN_L, "L1"));
-        left.add(line(ModKeys.BTN_R, "R1"));
-        left.add(line(ModKeys.BTN_L2, "L2"));
-        left.add(line(ModKeys.BTN_R2, "R2"));
-        left.add(line(ModKeys.BTN_L3, "L3"));
-        left.add(line(ModKeys.BTN_R3, "R3"));
-
-        List<String> right = new ArrayList<>();
-        right.add(ModTexts.s("tv.hints.directions"));
-        right.add(keysLine(ModKeys.DPAD_UP, ModKeys.DPAD_DOWN, ModKeys.DPAD_LEFT, ModKeys.DPAD_RIGHT, "D-Pad"));
-        right.add(stickLine(RetroInputBindings.LEFT_STICK, "L-Stick"));
-        right.add(stickLine(RetroInputBindings.RIGHT_STICK, "R-Stick"));
-        right.add("");
-        right.add(ModTexts.s("tv.hints.system"));
-        right.add(line(ModKeys.BTN_START, "Start"));
-        right.add(line(ModKeys.BTN_SELECT, "Select"));
-        if (inputProfile == CoreInputProfile.TOUCH_DUAL_SCREEN) {
-            right.add("");
-            right.add(ModTexts.s("tv.hints.touch"));
-            right.add(line(ModKeys.VIRTUAL_STYLUS, ModTexts.s("tv.hints.virtual_stylus_action")));
-            right.add(line(ModKeys.BTN_CURSOR_TOUCH, ModTexts.s("tv.hints.tap_action")));
-            right.add(ModTexts.s("tv.hints.ds_extra"));
-        }
-        right.add(line(ModKeys.SAVE_STATE, ModTexts.s("tv.hints.save")));
-        right.add(line(ModKeys.LOAD_STATE, ModTexts.s("tv.hints.load")));
-        right.add(ModTexts.s("tv.hints.help"));
-        right.add(ModTexts.s("tv.hints.exit"));
-        if (isKeyboardMouse()) {
-            right.add("");
-            right.add(ModTexts.s("tv.hints.mouse"));
-        }
-
-        int colW1 = 0;
-        int colW2 = 0;
-        for (String s : left) colW1 = Math.max(colW1, font.width(s));
-        for (String s : right) colW2 = Math.max(colW2, font.width(s));
-
-        int pad = 14;
-        int gap = 20;
-        int rows = Math.max(left.size(), right.size());
-        int cardW = Math.max(pad * 2 + colW1 + gap + colW2,
-                font.width(ModTexts.s("tv.hints.footer")) + pad * 2);
-        int cardH = pad * 2 + 14 + rows * 12 + 14;
-        float scale = Math.min(1f, Math.min((this.width - 12f) / cardW,
-                (this.height - BAR_HEIGHT - 12f) / cardH));
-        int x = (int) ((this.width / scale - cardW) / 2);
-        int y = (int) (((this.height - BAR_HEIGHT) / scale - cardH) / 2);
-
-g.pose().pushPose(); g.pose().translate(0,0,400); try {
-        g.fill(0, 0, this.width, this.height, 0xB0000000);
-        g.pose().scale(scale, scale, 1f);
-        g.fill(x - 1, y - 1, x + cardW + 1, y + cardH + 1, 0xFF3C4250);
-        g.fill(x, y, x + cardW, y + cardH, COL_PANEL_2);
-
-        g.drawString(font, ModTexts.s("tv.hints.title"), x + pad, y + pad, 0xFFFFFFFF);
-        int ty = y + pad + 14;
-        for (int i = 0; i < left.size(); i++) {
-            g.drawString(font, left.get(i), x + pad, ty + i * 12, 0xFFE0E0E0);
-        }
-        for (int i = 0; i < right.size(); i++) {
-            g.drawString(font, right.get(i), x + pad + colW1 + gap, ty + i * 12, 0xFFE0E0E0);
-        }
-        g.drawString(font, ModTexts.s("tv.hints.footer"),
-                x + pad, y + cardH - 12 - 2, 0xFFFFFFFF);
-    } finally { g.pose().popPose(); }
-}
-
-    private static String line(KeyMapping key, String action) {
-        return ModTexts.s("tv.hint.bind", key.getTranslatedKeyMessage().getString(), action);
-    }
-
-    private static String stickLine(RetroInputBindings.StickBind stick, String label) {
-        return keysLine(stick.up(), stick.down(), stick.left(), stick.right(), label);
-    }
-
-    private static String keysLine(KeyMapping up, KeyMapping down, KeyMapping left, KeyMapping right,
-                                   String label) {
-        return ModTexts.s("tv.hint.sticks",
-                up.getTranslatedKeyMessage().getString(),
-                down.getTranslatedKeyMessage().getString(),
-                left.getTranslatedKeyMessage().getString(),
-                right.getTranslatedKeyMessage().getString(),
-                label);
-    }
 
     // ------------------------------------------------------------------
     // Keyboard + mouse capture (Doom 3 and other keyboard+mouse cores)
@@ -493,8 +410,9 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
     @Override
     public void tick() {
         super.tick();
-        if (!closed && (!modern || !menu.isOpen())) gamepad.poll();
-        if ((!modern || !menu.isOpen()) && virtualStylus && inputProfile == CoreInputProfile.TOUCH_DUAL_SCREEN) {
+        if (!closed && !menu.isOpen()) gamepad.poll();
+        if (menu.isOpen()) menu.tick();
+        if (!menu.isOpen() && virtualStylus && inputProfile == CoreInputProfile.TOUCH_DUAL_SCREEN) {
             var rightStick = input.rightStick();
             int dx = rightStick.directionX();
             int dy = rightStick.directionY();
@@ -529,28 +447,17 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         
         if (mouse.isActive()) return handleCapturedKeyPress(keyCode);
-        if (modern) {
-            if(menu.isOpen()) { menu.keyPressed(keyCode, scanCode, modifiers); return true; }
-            if(keyCode==InputConstants.KEY_ESCAPE){onClose();return true;}
-            InputConstants.Key panelKey = InputConstants.getKey(keyCode, scanCode);
-            if(ModKeys.isActiveAndMatches(ModKeys.OPEN_MENU, panelKey)){menu.open(TvMenu.Page.MAIN);return true;}
-            if(ModKeys.isActiveAndMatches(ModKeys.OPEN_CONTROLS, panelKey)){menu.open(TvMenu.Page.CONTROLS);return true;}
-        }
+        if (menu.isOpen()) { menu.keyPressed(keyCode, scanCode, modifiers); return true; }
+        InputConstants.Key panelKey = InputConstants.getKey(keyCode, scanCode);
+        if (ModKeys.isActiveAndMatches(ModKeys.OPEN_MENU, panelKey)) { menu.open(TvMenu.Page.MAIN); return true; }
+        if (ModKeys.isActiveAndMatches(ModKeys.OPEN_CONTROLS, panelKey)) { menu.open(TvMenu.Page.KEYBOARD); return true; }
         if (keyCode == InputConstants.KEY_ESCAPE) {
-            if (showHints) {
-                showHints = false;
-                return true;
-            }
             this.onClose();
             return true;
         }
         if (ModKeys.isActiveAndMatches(ModKeys.VIRTUAL_STYLUS, InputConstants.getKey(keyCode,scanCode))
                 && inputProfile == CoreInputProfile.TOUCH_DUAL_SCREEN) {
             virtualStylus = !virtualStylus;
-            return true;
-        }
-        if (keyCode == InputConstants.KEY_F1) {
-            showHints = !showHints;
             return true;
         }
         if (ModKeys.isActiveAndMatches(ModKeys.SAVE_STATE, InputConstants.getKey(keyCode, scanCode))) {
@@ -581,7 +488,7 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
 
     @Override
     public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        if(modern && menu.isOpen()){menu.keyReleased(keyCode, scanCode, modifiers);return true;}
+        if(menu.isOpen()){menu.keyReleased(keyCode, scanCode, modifiers);return true;}
         if (mouse.isActive()) {
             int retroKey = KeyboardMapper.toRetroKey(keyCode);
             if (retroKey >= 0 && heldKeys.remove(retroKey)) sendKey(retroKey, false);
@@ -598,8 +505,13 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
     }
 
     @Override
+    public boolean charTyped(char character, int modifiers) {
+        return menu.isOpen() ? menu.charTyped(character, modifiers) : super.charTyped(character, modifiers);
+    }
+
+    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if(modern && menu.isOpen()){menu.mouseClicked(mouseX, mouseY, button);return true;}
+        if(menu.isOpen()){menu.mouseClicked(mouseX, mouseY, button);return true;}
         
         
         
@@ -608,10 +520,6 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
             return true;
         }
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
-        if (showHints) {
-            showHints = false;
-            return true;
-        }
         if (isKeyboardMouse() && button == 0 && insideVideoArea(mouseX, mouseY)) {
             mouse.grab(minecraft);
             return true;
@@ -629,7 +537,7 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
-        if(modern && menu.isOpen()){menu.mouseDragged(mouseX, mouseY, button, dx, dy);return true;}
+        if(menu.isOpen()){menu.mouseDragged(mouseX, mouseY, button, dx, dy);return true;}
         if (pointerDown && button == 0) {
             pointer = PointerMapper.fromScreen(mouseX, mouseY, frameX, frameY, frameW, frameH);
             sendPointerIfChanged(true);
@@ -640,7 +548,7 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if(modern && menu.isOpen()){menu.mouseReleased(mouseX, mouseY, button);return true;}
+        if(menu.isOpen()){menu.mouseReleased(mouseX, mouseY, button);return true;}
         if (mouse.isActive()) {
             mouse.setButton(button, false);
             return true;
@@ -660,7 +568,7 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
-        if (modern && menu.isOpen()) return menu.mouseScrolled(mouseX, mouseY, scrollY);
+        if (menu.isOpen()) return menu.mouseScrolled(mouseX, mouseY, scrollY);
         if (mouse.isActive()) {
             if (scrollY != 0) mouse.addWheel((int) Math.signum(scrollY));
             return true;
@@ -725,6 +633,13 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
     @Override public void onClose() { if(closeView())super.onClose(); }
 
     String gameName() { return displayName.isEmpty()?ModTexts.s("gui.title"):displayName; }
+    BlockPos consolePosition() { return consolePos; }
+    void onCoreOptions(RetroCoreOptionsPacket response) { menu.onCoreOptions(response); }
+    void onCoopState(RetroCoopState state) { menu.onCoopState(state); }
+    GamepadPoller gamepad() {
+        if (gamepad.coreId().isBlank()) gamepad.setCore(selectedCoreAt(consolePos));
+        return gamepad;
+    }
     boolean touchProfile() {return inputProfile==CoreInputProfile.TOUCH_DUAL_SCREEN;}
     boolean keyboardProfile() {return isKeyboardMouse();}
     void suspendGameInput() {
@@ -733,11 +648,6 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
     }
     void requestState(boolean save) {
         NetAccess.sendToServer(RetroPayloads.SAVE_STATE,new RetroSaveStatePacket(consolePos,0,save,false));
-    }
-    boolean p2Requested() { return coopP2; }
-    void requestP2(boolean join) {
-        coopP2=join;
-        NetAccess.sendToServer(RetroPayloads.COOP,new RetroCoopPacket(consolePos,join));
     }
     void returnToLibrary() {if(closeView())minecraft.setScreen(ClientUi.library(consolePos));}
     void powerOffFromMenu() {powerOffToMenu();}

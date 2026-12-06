@@ -2,9 +2,13 @@ package com.retroconsole.client;
 
 import com.retroconsole.network.RetroArtPacket;
 import com.retroconsole.network.RetroAudioPayload;
+import com.retroconsole.network.RetroCoopState;
+import com.retroconsole.network.RetroCoreOptionsPacket;
 import com.retroconsole.network.RetroFramePacket;
 import com.retroconsole.network.RetroFrameChunk;
+import com.retroconsole.network.RetroGameSaves;
 import com.retroconsole.network.FrameChunkAssembler;
+import com.retroconsole.network.JpegVideo;
 import com.retroconsole.network.RetroLibraryPacket;
 import com.retroconsole.network.RetroOpenScreenPacket;
 import com.retroconsole.network.RetroStopConsolePacket;
@@ -39,11 +43,27 @@ public final class ClientPacketHandlers {
             if (frame != null) handleFrame(frame, ctx);
         });
         HANDLERS.put(RetroPayloads.FRAME.id(), (NetHandler<RetroFramePacket>) ClientPacketHandlers::handleFrame);
+        HANDLERS.put(RetroPayloads.JPEG_FRAME.id(), (NetHandler<RetroFramePacket>) (pkt, ctx) -> {
+            int[] frame = JpegVideo.decode(pkt);
+            if (frame != null) ClientConsoles.submitFrame(pkt.consoleId(), frame, pkt.width(), pkt.height());
+        });
         HANDLERS.put(RetroPayloads.AUDIO.id(), (NetHandler<RetroAudioPayload>) ClientPacketHandlers::handleAudio);
         HANDLERS.put(RetroPayloads.STOP_CONSOLE.id(), (NetHandler<RetroStopConsolePacket>) ClientPacketHandlers::handleStopConsole);
         HANDLERS.put(RetroPayloads.OPEN_SCREEN.id(), (NetHandler<RetroOpenScreenPacket>) ClientPacketHandlers::handleOpenScreen);
         HANDLERS.put(RetroPayloads.LIBRARY.id(), (NetHandler<RetroLibraryPacket>) ClientPacketHandlers::handleLibrary);
         HANDLERS.put(RetroPayloads.ART.id(), (NetHandler<RetroArtPacket>) ClientPacketHandlers::handleArt);
+        HANDLERS.put(RetroPayloads.CORE_OPTIONS.id(), (NetHandler<RetroCoreOptionsPacket>) ClientPacketHandlers::handleCoreSettings);
+        HANDLERS.put(RetroPayloads.EMULATOR_SETTINGS.id(), (NetHandler<RetroCoreOptionsPacket>) ClientPacketHandlers::handleCoreSettings);
+        HANDLERS.put(RetroPayloads.CONTROLLER_PORTS.id(), (NetHandler<RetroCoreOptionsPacket>) ClientPacketHandlers::handleCoreSettings);
+        HANDLERS.put(RetroPayloads.LIBRARY_CORE_SETTINGS.id(), (NetHandler<RetroCoreOptionsPacket>) (pkt, ctx) -> ctx.enqueue(() -> {
+            if (Minecraft.getInstance().screen instanceof TvMenu screen) screen.onCoreOptions(pkt);
+        }));
+        HANDLERS.put(RetroPayloads.GAME_SAVES.id(), (NetHandler<RetroGameSaves>) (pkt, ctx) -> ctx.enqueue(() -> {
+            if (Minecraft.getInstance().screen instanceof TvMenu screen) screen.onGameSaves(pkt);
+        }));
+        HANDLERS.put(RetroPayloads.COOP_STATE.id(), (NetHandler<RetroCoopState>) (state, ctx) -> ctx.enqueue(() -> {
+            if (Minecraft.getInstance().screen instanceof TvScreen screen) screen.onCoopState(state);
+        }));
     }
 
     @SuppressWarnings("unchecked")
@@ -68,6 +88,12 @@ public final class ClientPacketHandlers {
 
     public static void handleAudio(RetroAudioPayload pkt, NetContext ctx) {
         ClientAudioHandler.handle(pkt);
+    }
+
+    private static void handleCoreSettings(RetroCoreOptionsPacket pkt, NetContext ctx) {
+        ctx.enqueue(() -> {
+            if (Minecraft.getInstance().screen instanceof TvScreen screen) screen.onCoreOptions(pkt);
+        });
     }
 
     public static void handleStopConsole(RetroStopConsolePacket pkt, NetContext ctx) {

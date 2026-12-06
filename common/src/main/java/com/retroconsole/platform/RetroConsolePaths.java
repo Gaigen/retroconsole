@@ -46,6 +46,14 @@ public final class RetroConsolePaths {
         return ensureDir("cores", RetroPaths.get().coresDir());
     }
 
+    public static Path coreOptionsDir() {
+        return RetroPaths.get().resolve("config/retroconsole/core-options");
+    }
+
+    public static Path coreLifecycleLog() {
+        return RetroPaths.get().resolve("logs/retroconsole-core-lifecycle.log");
+    }
+
     public static Path romsDir() {
         return ensureDir("roms", RetroPaths.get().romsDir());
     }

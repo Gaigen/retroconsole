@@ -53,3 +53,7 @@ if errorlevel 1 exit /b 1
 
 copy /Y "%OUT%" "%RES%" >nul
 echo Built %OUT% and copied to %RES%
+
+rem Vulkan headers can be installed with the compiler or supplied via C_INCLUDE_PATH.
+"%GCC%" -shared -O3 -static -o "..\common\src\main\resources\natives\libheadless_vulkan.dll" "..\common\src\main\native\headless_vulkan.c"
+if errorlevel 1 exit /b 1
