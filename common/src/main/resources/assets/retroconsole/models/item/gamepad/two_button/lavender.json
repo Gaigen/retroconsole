@@ -1,0 +1,6 @@
+{
+  "parent": "retroconsole:item/gamepad/two_button/geometry",
+  "textures": {
+    "atlas": "retroconsole:item/gamepad/two_button/lavender"
+  }
+}

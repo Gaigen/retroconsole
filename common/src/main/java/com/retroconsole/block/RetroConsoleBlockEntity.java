@@ -23,7 +23,10 @@ public class RetroConsoleBlockEntity extends BlockEntity {
     private String romId = "";
     private String coreName = "";
     private UUID ownerId;
+    private static final long LOADING_POSE_TICKS = 60;
+
     private boolean pendingLoadAuto;
+    private long loadingPoseUntil;
 
     public RetroConsoleBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RETRO_CONSOLE_BE, pos, state);
@@ -80,6 +83,7 @@ public class RetroConsoleBlockEntity extends BlockEntity {
             if (!romId.isEmpty() && !romId.equals(old)) {
                 startEmulator();
             } else if (romId.isEmpty()) {
+                loadingPoseUntil = 0;
                 stopEmulator();
             }
         }
@@ -115,6 +119,7 @@ public class RetroConsoleBlockEntity extends BlockEntity {
         setChanged();
         syncBlockEntityToClients();
         if (romId.isEmpty()) {
+            loadingPoseUntil = 0;
             stopEmulator();
         } else {
             stopEmulator();
@@ -137,9 +142,23 @@ public class RetroConsoleBlockEntity extends BlockEntity {
         return id != null ? ServerConsoles.getCore(id) : null;
     }
 
+    /** Show the loading pose independently of how quickly the native core boots. */
+    void showLoadingPose() {
+        if (level != null && !level.isClientSide()
+                && getBlockState().getValue(RetroConsoleBlock.STYLE).hasLoadingPose()) {
+            loadingPoseUntil = level.getGameTime() + LOADING_POSE_TICKS;
+        }
+    }
+
+    boolean isShowingLoadingPose() {
+        return level != null && level.getGameTime() < loadingPoseUntil
+                && getBlockState().getValue(RetroConsoleBlock.STYLE).hasLoadingPose();
+    }
+
     private void startEmulator() {
         if (level instanceof ServerLevel && !coreName.isEmpty() && !romId.isEmpty()) {
             UUID id = getOrAssignConsoleId();
+            showLoadingPose();
             ServerConsoles.startEmulator(id, worldPosition, coreName, romId, ownerId, pendingLoadAuto);
             pendingLoadAuto = false;
         }

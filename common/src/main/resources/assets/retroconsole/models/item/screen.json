@@ -3,27 +3,33 @@
   "overrides": [
     {
       "predicate": {
-        "retroconsole:design": 0.25
+        "retroconsole:design": 0.2
       },
       "model": "retroconsole:block/screen/studio_1x1"
     },
     {
       "predicate": {
-        "retroconsole:design": 0.5
+        "retroconsole:design": 0.4
       },
       "model": "retroconsole:block/screen/wall_1x1"
     },
     {
       "predicate": {
-        "retroconsole:design": 0.75
+        "retroconsole:design": 0.6
       },
       "model": "retroconsole:block/screen/edge_1x1"
     },
     {
       "predicate": {
-        "retroconsole:design": 1.0
+        "retroconsole:design": 0.8
       },
       "model": "retroconsole:block/screen/solid_1x1"
+    },
+    {
+      "predicate": {
+        "retroconsole:design": 1.0
+      },
+      "model": "retroconsole:block/screen/cabinet_1x1"
     }
   ]
 }
