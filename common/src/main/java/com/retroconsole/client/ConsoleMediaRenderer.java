@@ -30,10 +30,10 @@ import java.util.function.Function;
 public final class ConsoleMediaRenderer implements BlockEntityRenderer<RetroConsoleBlockEntity> {
     private static final float UNIT = 1 / 16.0f;
 
-    private record Motion(float hingeY, float hingeZ, float trayTravel,
+    private record Motion(float hingeY, float hingeZ, float openingAngle, float trayTravel,
                           float mediaLift, float mediaTravel, boolean cartridge) {
         boolean hasHinge() {
-            return hingeY != 0;
+            return openingAngle > 0;
         }
 
         boolean hasMechanism() {
@@ -45,12 +45,12 @@ public final class ConsoleMediaRenderer implements BlockEntityRenderer<RetroCons
     private record Chassis(Motion motion, Map<RetroTone, Parts> parts) {}
 
     private static final Map<ConsoleStyle, Chassis> CHASSIS = Map.of(
-            ConsoleStyle.DISC_TOP, chassis(ConsoleStyle.DISC_TOP, new Motion(4.75f, 13.65f, 0, 3.2f, -2f, false)),
-            ConsoleStyle.DISC_WINDOW, chassis(ConsoleStyle.DISC_WINDOW, new Motion(5.1f, 13.2f, 0, 3.2f, -2f, false)),
-            ConsoleStyle.DISC_DRAWER, chassis(ConsoleStyle.DISC_DRAWER, new Motion(0, 0, -8.5f, 3.25f, 0, false)),
-            ConsoleStyle.CART_RECESS, chassis(ConsoleStyle.CART_RECESS, new Motion(0, 0, 0, 3.25f, 0, true)),
-            ConsoleStyle.CART_FRONT, chassis(ConsoleStyle.CART_FRONT, new Motion(6.83f, 1.31f, 0, 0, -6f, true)),
-            ConsoleStyle.CART_RAILS, chassis(ConsoleStyle.CART_RAILS, new Motion(0, 0, 0, 0, -5f, true))
+            ConsoleStyle.DISC_TOP, chassis(ConsoleStyle.DISC_TOP, new Motion(4.75f, 13.65f, 45, 0, 3.2f, -2f, false)),
+            ConsoleStyle.DISC_WINDOW, chassis(ConsoleStyle.DISC_WINDOW, new Motion(5.1f, 13.2f, 45, 0, 3.2f, -2f, false)),
+            ConsoleStyle.DISC_DRAWER, chassis(ConsoleStyle.DISC_DRAWER, new Motion(0, 0, 0, -8.5f, 3.25f, 0, false)),
+            ConsoleStyle.CART_RECESS, chassis(ConsoleStyle.CART_RECESS, new Motion(0, 0, 0, 0, 3.25f, 0, true)),
+            ConsoleStyle.CART_FRONT, chassis(ConsoleStyle.CART_FRONT, new Motion(6.92f, 1.36f, 82, 0, 0, -6f, true)),
+            ConsoleStyle.CART_RAILS, chassis(ConsoleStyle.CART_RAILS, new Motion(0, 0, 0, 0, 0, -5f, true))
     );
 
     private static Chassis chassis(ConsoleStyle style, Motion motion) {
@@ -116,7 +116,7 @@ public final class ConsoleMediaRenderer implements BlockEntityRenderer<RetroCons
                 float y = motion.hingeY() * UNIT;
                 float z = motion.hingeZ() * UNIT;
                 poses.translate(0, y, z);
-                poses.mulPose(Axis.XP.rotationDegrees(45 * open));
+                poses.mulPose(Axis.XP.rotationDegrees(motion.openingAngle() * open));
                 poses.translate(0, -y, -z);
             } else {
                 poses.translate(0, 0, trayOffset);
