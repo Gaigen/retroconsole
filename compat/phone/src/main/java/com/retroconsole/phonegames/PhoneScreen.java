@@ -1,5 +1,6 @@
 package com.retroconsole.phonegames;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.retroconsolemedia.api.client.PhoneAppContext;
 import com.retroconsolemedia.api.client.PhoneAppWindow;
 import com.retroconsolemedia.api.client.PhoneTheme;
@@ -15,6 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 abstract class PhoneScreen extends Screen implements PhoneOverlayScreen, PhoneSharedScreen {
+    private static final ResourceLocation HOME_INDICATOR = PhoneGamesModule.id("textures/gui/home_indicator.png");
     protected final PhoneAppContext phone;
     protected final PhonePad pad = new PhonePad();
     protected PhoneAppWindow.Bounds panel;
@@ -103,10 +105,41 @@ abstract class PhoneScreen extends Screen implements PhoneOverlayScreen, PhoneSh
             graphics.fill(0, panel.bottom(), surfaceWidth, surfaceHeight, theme.background());
             graphics.fill(surfaceWidth / 2 - 19, surfaceHeight - 7,
                     surfaceWidth / 2 + 19, surfaceHeight - 5, theme.mutedText());
+        } else if (phone.home() instanceof PhoneOverlayScreen && phone.window().drawLauncher(graphics, width, height)) {
+            drawPhoneIndicators(graphics);
         } else {
             phone.window().draw(graphics, width, height);
         }
         graphics.fill(panel.x(), panel.y(), panel.right(), panel.bottom(), phone.theme().content().background());
+    }
+
+    private void drawPhoneIndicators(GuiGraphics graphics) {
+        var glass = phone.window().glass(width, height);
+
+        // Pocket Slate's app frame hides its launcher children. Restore only the status row.
+        graphics.enableScissor(glass.x(), glass.y(), glass.right(), panel.y());
+        try {
+            phone.window().draw(graphics, width, height);
+        } finally {
+            graphics.disableScissor();
+        }
+
+        // Match the launcher's 44 by 3 design-pixel pill within the home gesture area.
+        float scale = Math.max(.25f, (panel.y() - glass.y()) / 25f);
+        int pillWidth = Math.max(1, Math.round(44 * scale));
+        int pillHeight = Math.max(1, Math.round(3 * scale));
+        int pillX = glass.x() + (glass.width() - pillWidth) / 2;
+        int pillY = panel.bottom() + Math.round(12 * scale) - (pillHeight + 1) / 2;
+        int ink = phone.theme().content().text();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        graphics.setColor((ink >> 16 & 255) / 255f, (ink >> 8 & 255) / 255f, (ink & 255) / 255f, .75f);
+        try {
+            graphics.blit(HOME_INDICATOR, pillX, pillY, pillWidth, pillHeight, 0, 0, 88, 6, 88, 6);
+        } finally {
+            graphics.setColor(1f, 1f, 1f, 1f);
+            RenderSystem.disableBlend();
+        }
     }
 
     protected final boolean homeGesture(double x, double y) {
