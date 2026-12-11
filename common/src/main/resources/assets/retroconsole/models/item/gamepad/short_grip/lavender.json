@@ -1,0 +1,6 @@
+{
+  "parent": "retroconsole:item/gamepad/short_grip/geometry",
+  "textures": {
+    "atlas": "retroconsole:item/gamepad/short_grip/lavender"
+  }
+}

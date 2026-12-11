@@ -12,6 +12,126 @@
         "retroconsole:tone": 1.0
       },
       "model": "retroconsole:block/console/fullblock/standby_lavender"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 0.5
+      },
+      "model": "retroconsole:block/console/disc_top/standby"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 0.5,
+        "retroconsole:tone": 0.5
+      },
+      "model": "retroconsole:block/console/disc_top/standby_graphite"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 0.5,
+        "retroconsole:tone": 1.0
+      },
+      "model": "retroconsole:block/console/disc_top/standby_lavender"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 0.6
+      },
+      "model": "retroconsole:block/console/disc_window/standby"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 0.6,
+        "retroconsole:tone": 0.5
+      },
+      "model": "retroconsole:block/console/disc_window/standby_graphite"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 0.6,
+        "retroconsole:tone": 1.0
+      },
+      "model": "retroconsole:block/console/disc_window/standby_lavender"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 0.7
+      },
+      "model": "retroconsole:block/console/disc_drawer/standby"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 0.7,
+        "retroconsole:tone": 0.5
+      },
+      "model": "retroconsole:block/console/disc_drawer/standby_graphite"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 0.7,
+        "retroconsole:tone": 1.0
+      },
+      "model": "retroconsole:block/console/disc_drawer/standby_lavender"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 0.8
+      },
+      "model": "retroconsole:block/console/cart_recess/standby"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 0.8,
+        "retroconsole:tone": 0.5
+      },
+      "model": "retroconsole:block/console/cart_recess/standby_graphite"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 0.8,
+        "retroconsole:tone": 1.0
+      },
+      "model": "retroconsole:block/console/cart_recess/standby_lavender"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 0.9
+      },
+      "model": "retroconsole:block/console/cart_front/standby"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 0.9,
+        "retroconsole:tone": 0.5
+      },
+      "model": "retroconsole:block/console/cart_front/standby_graphite"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 0.9,
+        "retroconsole:tone": 1.0
+      },
+      "model": "retroconsole:block/console/cart_front/standby_lavender"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 1.0
+      },
+      "model": "retroconsole:block/console/cart_rails/standby"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 1.0,
+        "retroconsole:tone": 0.5
+      },
+      "model": "retroconsole:block/console/cart_rails/standby_graphite"
+    },
+    {
+      "predicate": {
+        "retroconsole:style": 1.0,
+        "retroconsole:tone": 1.0
+      },
+      "model": "retroconsole:block/console/cart_rails/standby_lavender"
     }
   ]
 }

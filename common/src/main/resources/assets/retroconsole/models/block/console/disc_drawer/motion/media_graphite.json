@@ -1,0 +1,7 @@
+{
+  "parent": "retroconsole:block/console/disc_drawer/motion/media",
+  "textures": {
+    "atlas": "retroconsole:block/console/disc_drawer/graphite",
+    "power": "retroconsole:block/console/led_loading"
+  }
+}

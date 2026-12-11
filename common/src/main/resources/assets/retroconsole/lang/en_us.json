@@ -475,5 +475,9 @@
   "retroconsole.library.open_saves": "Open my save folder",
   "retroconsole.library.core_save_notice": "Some emulators keep their own saves in the player’s save folder.",
   "retroconsole.play.core_error.in_use": "Power off every console using this core before reading its settings.",
-  "key.categories.retroconsole": "Retro Console"
+  "key.categories.retroconsole": "Retro Console",
+  "retroconsole.pad.design.short_grip": "Short grips",
+  "retroconsole.pad.design.stepped": "Stepped",
+  "retroconsole.pad.design.two_button": "Two-button",
+  "retroconsole.screen.design.cabinet": "CRT cabinet"
 }
