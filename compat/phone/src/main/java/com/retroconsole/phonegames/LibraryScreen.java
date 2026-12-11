@@ -1,6 +1,8 @@
 package com.retroconsole.phonegames;
 
 import com.retroconsole.client.ModernCoreSelectScreen;
+import com.retroconsole.config.RetroSettings;
+import com.retroconsole.platform.OsUtil;
 import com.retroconsolemedia.PhoneItem;
 import com.retroconsolemedia.client.PhoneHeldPointer;
 import com.retroconsolemedia.client.PhoneOverlayScreen;
@@ -14,6 +16,7 @@ import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Files;
+import java.util.Locale;
 
 import static com.retroconsole.phonegames.PhoneGamesModule.text;
 
@@ -69,13 +72,26 @@ final class LibraryScreen extends PhoneScreen {
 
     private boolean launch(RomLibrary.Rom game, RomLibrary.Core core, boolean resume) {
         if (minecraft.player == null) return false;
-        var path = LocalLibrary.corePath(core);
-        if (!"SNES".equalsIgnoreCase(game.system().id) || path == null) {
+        if (!OsUtil.isLinux() && !OsUtil.isWindows()) {
             status = text("unsupported");
+            return false;
+        }
+        var path = LocalLibrary.corePath(core);
+        if (path == null) {
+            status = text("core_missing");
+            return false;
+        }
+        String coreId = core.id().toLowerCase(Locale.ROOT);
+        if (!RetroSettings.enable3ds() && coreId.contains("citra")) {
+            status = Component.translatable("retroconsole.error.3ds_disabled");
             return false;
         }
         if (!Files.isRegularFile(game.path())) {
             status = text("open_failed");
+            return false;
+        }
+        if (coreId.startsWith("dolphin_libretro") && RomLibrary.isPs2Iso(game.path())) {
+            status = Component.translatable("retroconsole.error.dolphin_ps2");
             return false;
         }
         status = games.start(minecraft, phone.withHandheld(handheld), this, path, core.id(), game, resume);

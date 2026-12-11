@@ -3,12 +3,17 @@ package com.retroconsole.phonegames;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.retroconsole.client.ModKeys;
 import com.retroconsole.client.TvMenu;
+import com.retroconsole.client.input.CoreInputProfile;
 import com.retroconsole.client.input.GamepadPoller;
+import com.retroconsole.client.input.KeyboardMapper;
+import com.retroconsole.client.input.MouseCapture;
+import com.retroconsole.client.input.PointerMapper;
 import com.retroconsole.client.input.RetroInputSender;
 import com.retroconsole.library.RomLibrary;
 import com.retroconsole.network.RetroCoreOptionsPacket;
 import com.retroconsole.network.RetroCoreOptionsRequest;
 import com.retroconsolemedia.api.client.PhoneAppContext;
+import com.retroconsolemedia.api.client.PhoneAppWindow.Bounds;
 import com.retroconsolemedia.api.client.PhoneOrientation;
 import com.retroconsolemedia.client.PhoneHeldPointer;
 import com.retroconsolemedia.client.RetroConsoleMediaClient;
@@ -21,6 +26,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -32,6 +39,11 @@ final class GameScreen extends PhoneScreen implements TvMenu.PortableSession {
     private final RetroInputSender input;
     private final GamepadPoller gamepad;
     private final TvMenu menu = new TvMenu(this);
+    private final CoreInputProfile inputProfile;
+    private final MouseCapture mouse;
+    private final Set<Integer> heldKeys = new HashSet<>();
+    private boolean stylusDown;
+    private PointerMapper.LibretroPointer stylus = new PointerMapper.LibretroPointer((short) 0, (short) 0);
 
     private final GameTexture texture;
     private final Predicate<Minecraft> canPlayInHand;
@@ -55,6 +67,8 @@ final class GameScreen extends PhoneScreen implements TvMenu.PortableSession {
         this.library = library;
         input = RetroInputSender.local(session);
         gamepad = new GamepadPoller(input, coreId);
+        inputProfile = CoreInputProfile.forSession(coreId, game.system());
+        mouse = new MouseCapture(session::mouse);
     }
 
     @Override
@@ -132,6 +146,16 @@ final class GameScreen extends PhoneScreen implements TvMenu.PortableSession {
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
         var binding = InputConstants.getKey(key, scanCode);
+        if (mouse.isActive()) {
+            if (key == GLFW.GLFW_KEY_DELETE || ModKeys.isActiveAndMatches(ModKeys.OPEN_MENU, binding)
+                    || ModKeys.isActiveAndMatches(ModKeys.OPEN_CONTROLS, binding)) {
+                showMenu(ModKeys.isActiveAndMatches(ModKeys.OPEN_CONTROLS, binding));
+            } else {
+                int retroKey = KeyboardMapper.toRetroKey(key);
+                if (retroKey >= 0 && heldKeys.add(retroKey)) session.key(retroKey, true);
+            }
+            return true;
+        }
         if (key == GLFW.GLFW_KEY_ESCAPE) {
             onClose();
             return true;
@@ -174,6 +198,11 @@ final class GameScreen extends PhoneScreen implements TvMenu.PortableSession {
     @Override
     public boolean keyReleased(int key, int scanCode, int modifiers) {
         if (toggleHeld == key) toggleHeld = GLFW.GLFW_KEY_UNKNOWN;
+        if (mouse.isActive()) {
+            int retroKey = KeyboardMapper.toRetroKey(key);
+            if (heldKeys.remove(retroKey)) session.key(retroKey, false);
+            return true;
+        }
         if (menu.isOpen()) return menu.keyReleased(key, scanCode, modifiers);
         return input.handleKeyReleased(InputConstants.getKey(key, scanCode)) || super.keyReleased(key, scanCode, modifiers);
     }
@@ -185,6 +214,10 @@ final class GameScreen extends PhoneScreen implements TvMenu.PortableSession {
 
     @Override
     public boolean mouseClicked(double x, double y, int button) {
+        if (mouse.isActive()) {
+            mouse.setButton(button, true);
+            return true;
+        }
         if (handheld && !menu.isOpen()) {
             if (button != 0 || !pointer.hitsMenuButton(x, y, width, height)) return false;
             showMenu(false);
@@ -198,11 +231,39 @@ final class GameScreen extends PhoneScreen implements TvMenu.PortableSession {
         if (menu.isOpen()) {
             return panel.contains(point.x(), point.y()) && menu.mouseClicked(localX(point.x()), localY(point.y()), button);
         }
-        return super.mouseClicked(x, y, button);
+        if (super.mouseClicked(x, y, button)) return true;
+        if (button != 0 || !panelVisible() || texture.id() == null) return false;
+        var video = videoBounds(panel.width());
+        if (!PointerMapper.insideFrame(point.x(), point.y(), video.x(), video.y(), video.width(), video.height())) {
+            return false;
+        }
+        return switch (inputProfile) {
+            case KEYBOARD_MOUSE -> {
+                mouse.grab(minecraft);
+                yield true;
+            }
+            case TOUCH_DUAL_SCREEN -> {
+                stylusDown = true;
+                setDragging(true);
+                sendStylus(point, true);
+                yield true;
+            }
+            case STANDARD -> false;
+        };
     }
 
     @Override
     public boolean mouseReleased(double x, double y, int button) {
+        if (mouse.isActive()) {
+            mouse.setButton(button, false);
+            return true;
+        }
+        if (stylusDown && button == 0) {
+            sendStylus(screenPoint(x, y), false);
+            stylusDown = false;
+            setDragging(false);
+            return true;
+        }
         if (menu.isOpen()) {
             var point = screenPoint(x, y);
             return menu.mouseReleased(localX(point.x()), localY(point.y()), button);
@@ -218,11 +279,20 @@ final class GameScreen extends PhoneScreen implements TvMenu.PortableSession {
             return menu.mouseDragged(localX(point.x()), localY(point.y()), button,
                     localX(point.x()) - localX(previous.x()), localY(point.y()) - localY(previous.y()));
         }
+        if (mouse.isActive()) return true;
+        if (stylusDown && button == 0) {
+            sendStylus(screenPoint(x, y), true);
+            return true;
+        }
         return !handheld && super.mouseDragged(x, y, button, dx, dy);
     }
 
     @Override
     public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        if (mouse.isActive()) {
+            mouse.addWheel((int) Math.signum(vertical));
+            return true;
+        }
         if (menu.isOpen()) {
             var point = screenPoint(x, y);
             return panel.contains(point.x(), point.y()) &&
@@ -234,6 +304,12 @@ final class GameScreen extends PhoneScreen implements TvMenu.PortableSession {
         inventory.selected = Math.floorMod(inventory.selected + (vertical > 0 ? -1 : 1), minecraft.options.keyHotbarSlots.length);
         onClose();
         return true;
+    }
+
+    private void sendStylus(Point point, boolean pressed) {
+        var video = videoBounds(panel.width());
+        stylus = PointerMapper.fromScreen(point.x(), point.y(), video.x(), video.y(), video.width(), video.height());
+        session.stylus(stylus.x(), stylus.y(), pressed);
     }
 
     private boolean selectHotbar(int key, int scanCode) {
@@ -268,6 +344,14 @@ final class GameScreen extends PhoneScreen implements TvMenu.PortableSession {
 
     @Override
     public void suspendGameInput() {
+        for (int key : heldKeys) session.key(key, false);
+        heldKeys.clear();
+        if (minecraft != null) mouse.release(minecraft);
+        if (stylusDown) {
+            session.stylus(stylus.x(), stylus.y(), false);
+            stylusDown = false;
+            setDragging(false);
+        }
         gamepad.reset();
         input.releaseAll();
         input.clearKeyboardAnalog();
@@ -312,6 +396,7 @@ final class GameScreen extends PhoneScreen implements TvMenu.PortableSession {
 
     @Override
     protected void renderPanel(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        if (!menu.isOpen()) mouse.poll(minecraft);
         texture.update(minecraft, session.frame());
         super.renderPanel(graphics, mouseX, mouseY, delta);
         if (menu.isOpen()) {
@@ -340,20 +425,25 @@ final class GameScreen extends PhoneScreen implements TvMenu.PortableSession {
         int x = panel.x();
         int y = panel.y();
         int w = menu.isOpen() ? Math.round(menu.videoWidth() * menuScale) : panel.width();
-        int h = panel.height();
-        graphics.fill(x, y, x + panel.width(), y + h, 0xFF0C110F);
+        graphics.fill(x, y, panel.right(), panel.bottom(), 0xFF0C110F);
         if (texture.id() != null && w > 1) {
-            float aspect = GameTexture.ASPECT;
-            int drawW = Math.min(w, Math.round(h * aspect));
-            int drawH = Math.min(h, Math.round(w / aspect));
-            graphics.blit(texture.id(), x + (w - drawW) / 2, y + (h - drawH) / 2,
-                    drawW, drawH, 0, 0, texture.width(), texture.height(), texture.width(), texture.height());
+            var video = videoBounds(w);
+            graphics.blit(texture.id(), video.x(), video.y(), video.width(), video.height(),
+                    0, 0, texture.width(), texture.height(), texture.width(), texture.height());
         }
         if (leaving || texture.id() == null) {
             var label = text(leaving ? "saving" : "loading");
             graphics.drawString(font, label, panel.x() + (panel.width() - font.width(label)) / 2,
                     panel.y() + panel.height() / 2 - 6, 0xFFF2F4F2, false);
         }
+    }
+
+    private Bounds videoBounds(int maxWidth) {
+        float aspect = texture.aspect();
+        int w = Math.min(maxWidth, Math.max(1, Math.round(panel.height() * aspect)));
+        int h = Math.min(panel.height(), Math.max(1, Math.round(maxWidth / aspect)));
+        return new Bounds(
+                panel.x() + (maxWidth - w) / 2, panel.y() + (panel.height() - h) / 2, w, h);
     }
 
     @Override

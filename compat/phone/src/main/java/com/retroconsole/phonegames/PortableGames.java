@@ -89,7 +89,7 @@ final class PortableGames implements PhoneHeldApp {
         if (active.session().status() == LocalGameSession.Status.CLOSING) return Frame.waiting(text("saving"));
         active.texture().update(minecraft, active.session().frame());
         var texture = active.texture().id();
-        return texture == null ? Frame.waiting(text("loading")) : new Frame(texture, GameTexture.ASPECT);
+        return texture == null ? Frame.waiting(text("loading")) : new Frame(texture, active.texture().aspect());
     }
 
     @Override

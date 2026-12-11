@@ -5,8 +5,6 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 
 final class GameTexture {
-    static final float ASPECT = 4f / 3;
-
     private DynamicTexture texture;
     private ResourceLocation id;
     private int width, height;
@@ -42,6 +40,7 @@ final class GameTexture {
     }
 
     ResourceLocation id() { return id; }
+    float aspect() { return (float) width / height; }
     int width() { return width; }
     int height() { return height; }
 }

@@ -7,6 +7,7 @@ import com.retroconsole.emu.LibretroRuntime;
 import com.retroconsole.emu.SaveAccess;
 import com.retroconsole.library.RomLibrary;
 import com.retroconsole.network.CoreSessionSettings;
+import com.retroconsole.network.RetroFrameChunk;
 import com.retroconsole.network.RetroCoreOptionsPacket;
 import com.retroconsole.network.RetroCoreOptionsRequest;
 import com.retroconsole.platform.PlayerPaths;
@@ -78,7 +79,7 @@ final class LocalGameSession implements RetroInputSender.LocalTarget {
                 return;
             }
             if (closing) return;
-            if (resume) {
+            if (resume && runtime.supportsSaveStates()) {
                 runtime.runFrame();
                 runtime.runFrame();
                 if (!SaveStateManager.loadAutoOrSlot(runtime.getCore(), game.id(), game.path(), paths)) {
@@ -165,6 +166,22 @@ final class LocalGameSession implements RetroInputSender.LocalTarget {
         triggers = new Triggers(left, right, pressed);
     }
 
+    void stylus(short x, short y, boolean pressed) {
+        submit(() -> runtime.setPointer(x, y, pressed));
+    }
+
+    void key(int key, boolean pressed) {
+        submit(() -> runtime.setKey(key, pressed));
+    }
+
+    void mouse(int dx, int dy, int buttons, int wheel) {
+        submit(() -> {
+            runtime.setMouseDelta(dx, dy);
+            runtime.setMouseButtons(buttons);
+            if (wheel != 0) runtime.setMouseWheel(wheel);
+        });
+    }
+
     void setVolume(float volume) {
         this.volume = volume;
     }
@@ -212,10 +229,11 @@ final class LocalGameSession implements RetroInputSender.LocalTarget {
             try {
                 if (canSave && runtime != null) {
                     applyInput(true);
-                    if (SaveStateManager.saveAuto(runtime.getCore(), game.id(), paths)) {
-                        saveThumbnail();
-                    } else {
+                    var core = runtime.getCore();
+                    if (SaveStateManager.canSaveAuto(core) && !SaveStateManager.saveAuto(core, game.id(), paths)) {
                         result = Status.SAVE_FAILED;
+                    } else {
+                        saveThumbnail();
                     }
                 }
             } catch (RuntimeException | LinkageError error) {
@@ -280,7 +298,7 @@ final class LocalGameSession implements RetroInputSender.LocalTarget {
         void publish(LibretroRuntime runtime) {
             int w = runtime.getWidth();
             int h = runtime.getHeight();
-            if (w < 1 || h < 1 || w > 1024 || h > 1024) return;
+            if (w < 1 || h < 1 || w > RetroFrameChunk.MAX_DIM || h > RetroFrameChunk.MAX_DIM) return;
             if (staging.length != w * h) staging = new int[w * h];
             if (!runtime.pollFrame(staging)) return;
             synchronized (this) {

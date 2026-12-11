@@ -14,7 +14,7 @@ NeoForge and Fabric mod for **Minecraft 1.21.1** that runs [libretro](https://ww
 
 Open a console's game library and choose **Access** as a server operator or world owner. Enter a folder within the server's ROM library, one ROM ID, an installed core ID, or any combination. **Use selection** copies the selected game and its core. Clear the fields and save to restore the full catalog. Rules belong to each placed block and apply to everyone who uses it. Changing a rule stops a game that the new rule excludes.
 
-Install Pocket Slate 0.1.0-chromium.32 or newer alongside RetroConsole to get **Games** in the phone launcher. The integrated portable player supports SNES with Snes9x from your local RetroConsole library. It uses local RetroConsole saves. TV and phone sessions reserve the same save when they use it.
+Install Pocket Slate 0.1.0-chromium.32 or newer alongside RetroConsole to get **Games** in the phone launcher. The integrated player launches games from your local RetroConsole library with their selected cores. Install the same cores, BIOS files and game files you use for RetroConsole on that computer. In the expanded phone view, click the game to use touch input on DS or 3DS, or to capture the mouse for keyboard-and-mouse cores. Press Delete or F4 to release the mouse. Games use local RetroConsole saves. Pocket Slate 0.1.0-chromium.34 or newer draws the same status bar and home indicator inside Games as in the launcher. TV and phone sessions reserve the same save when they use it.
 
 To build with local Pocket Slate artifacts instead of its GitHub Release, supply `-PphoneFabricJar=<path>` and `-PphoneNeoForgeJar=<path>` for your target loaders. The game loads Pocket Slate separately when you install it.
 
