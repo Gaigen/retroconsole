@@ -18,6 +18,8 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.*;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import java.util.UUID;
@@ -145,4 +147,75 @@ public final class BackportGameTests {
   be.load(tag);var copy=new ScreenBlockEntity(be.getBlockPos(),be.getBlockState());copy.load(be.getUpdateTag());
   h.assertTrue(id.equals(copy.getConsoleId())&&copy.getXIndex()==2&&copy.getYIndex()==1&&copy.getGridWidth()==3&&copy.getGridHeight()==2,"Screen NBT changed during backport");h.succeed();
  }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void consoleAccessRoundTrip(GameTestHelper helper) {
+        BlockPos consolePos = new BlockPos(1, 2, 1);
+        BlockPos neighborPos = new BlockPos(2, 2, 1);
+        helper.setBlock(consolePos, ModBlocks.RETRO_CONSOLE);
+        helper.setBlock(neighborPos, ModBlocks.RETRO_CONSOLE);
+        var console = (RetroConsoleBlockEntity) helper.getBlockEntity(consolePos);
+        var neighbor = (RetroConsoleBlockEntity) helper.getBlockEntity(neighborPos);
+        UUID id = UUID.randomUUID(), owner = UUID.randomUUID();
+        console.load(consoleTag(id, owner));
+        helper.assertTrue(console.access().equals(ConsoleAccess.OPEN), "Old console NBT must allow the full catalog");
+
+        var access = new ConsoleAccess("nes", "", "pinned-core");
+        console.setAccess(access);
+        helper.assertTrue(console.getRomId().isEmpty() && id.equals(console.getConsoleId())
+                && owner.equals(console.getOwnerId()), "Applying a rule must stop the excluded game and preserve identity");
+        helper.assertTrue(neighbor.access().equals(ConsoleAccess.OPEN), "Rules leaked to the neighboring console");
+        console.selectGame("different-core", "nes/forbidden.nes", owner, false);
+        helper.assertTrue(console.getRomId().isEmpty() && !ServerConsoles.isBooting(id),
+                "A launch on a forbidden core reached the emulator");
+
+        var copy = new RetroConsoleBlockEntity(console.getBlockPos(), console.getBlockState());
+        copy.load(console.saveWithoutMetadata());
+        helper.assertTrue(access.equals(copy.access()), "Access rules were lost in the saved block entity");
+        copy.load(console.getUpdateTag());
+        helper.assertTrue(access.equals(copy.access()), "Access rules were lost in the client update");
+        console.setAccess(ConsoleAccess.OPEN);
+        copy.load(console.getUpdateTag());
+        helper.assertTrue(copy.access().equals(ConsoleAccess.OPEN), "Clearing rules left stale restrictions on the client");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void consoleLoadingPose(GameTestHelper helper) {
+        BlockPos relative = new BlockPos(1, 2, 1);
+        BlockPos pos = helper.absolutePos(relative);
+        var level = helper.getLevel();
+        var initial = ModBlocks.RETRO_CONSOLE.defaultBlockState()
+                .setValue(RetroConsoleBlock.STYLE, ConsoleStyle.DISC_DRAWER);
+        helper.setBlock(relative, initial);
+        var console = (RetroConsoleBlockEntity) helper.getBlockEntity(relative);
+        var player = helper.makeMockPlayer();
+        player.setShiftKeyDown(true);
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
+        initial.use(level, player, InteractionHand.MAIN_HAND, hit);
+        var loading = level.getBlockState(pos);
+        helper.assertTrue(loading.getValue(RetroConsoleBlock.STYLE) == ConsoleStyle.CART_RECESS
+                && loading.getValue(RetroConsoleBlock.CONSOLE_STATE) == ConsoleState.LOADING,
+                "Sneak-use did not start the new chassis animation");
+        helper.assertTrue(console.getUpdateTag().contains("LoadingPoseUntil")
+                && !console.saveWithoutMetadata().contains("LoadingPoseUntil"),
+                "Loading should sync to clients without becoming persistent");
+        var outline = loading.getShape(level, pos);
+        helper.runAfterDelay(30, () -> {
+            float progress = console.loadingProgress(0);
+            helper.assertTrue(progress > 0.4f && progress < 0.7f,
+                    "Expected an intermediate loading pose, got " + progress);
+            helper.assertTrue(level.getBlockState(pos).getValue(RetroConsoleBlock.CONSOLE_STATE) == ConsoleState.LOADING,
+                    "The chassis left the loading state too early");
+        });
+        helper.runAfterDelay(65, () -> {
+            var off = level.getBlockState(pos);
+            helper.assertTrue(off.getValue(RetroConsoleBlock.CONSOLE_STATE) == ConsoleState.OFF
+                    && !Shapes.joinIsNotEmpty(outline, off.getShape(level, pos), BooleanOp.NOT_SAME),
+                    "Animation did not return to off with the same outline");
+            helper.assertTrue(!console.getUpdateTag().contains("LoadingPoseUntil"),
+                    "Expired animation is still sent to clients");
+            helper.succeed();
+        });
+    }
 }

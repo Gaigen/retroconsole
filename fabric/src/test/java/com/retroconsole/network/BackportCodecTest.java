@@ -56,7 +56,8 @@ class BackportCodecTest {
    Class<?> type=(Class<?>)((ParameterizedType)field.getGenericType()).getActualTypeArguments()[0];
    if (type != RetroFrameChunk.class) roundTrip(definition,sample(type));
   }
-  assertEquals(33,ids.size());
+  assertEquals(new HashSet<>(RetroPayloads.ALL.stream().map(NetPayload::id).toList()), ids);
+  assertTrue(RetroPayloads.SERVER_BOUND.contains(RetroPayloads.CONSOLE_ACCESS));
  }
  @SuppressWarnings({"rawtypes","unchecked"})
  private void roundTrip(NetPayload definition,Object original) {
