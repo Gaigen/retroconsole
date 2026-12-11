@@ -2,6 +2,7 @@ package com.retroconsole.client;
 
 import com.retroconsole.library.GameSystem;
 import com.retroconsole.block.RetroConsoleBlockEntity;
+import com.retroconsole.block.ConsoleAccess;
 import com.retroconsole.block.ScreenBlockEntity;
 import com.retroconsole.client.library.ClientPlayerData;
 import com.retroconsole.client.library.PlayStats;
@@ -79,6 +80,27 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     protected EditBox searchBox;
     protected Button startBtn, pickCoreBtn, backBtn, modeBtn, folderBtn, settingsBtn, helpBtn, appearanceBtn;
     private LibraryButton manageBtn;
+    private Button accessBtn;
+    private ConsoleAccess consoleAccess = ConsoleAccess.OPEN;
+    private PortableLaunch portableLaunch;
+
+    @FunctionalInterface
+    public interface PortableLaunch {
+        boolean open(RomLibrary.Rom game, RomLibrary.Core core, boolean resume);
+    }
+
+    public void attachPortableLauncher(PortableLaunch launch) {
+        portableLaunch = launch;
+    }
+
+    public void hideDesktopControls() {
+        settingsBtn.visible = false;
+        appearanceBtn.visible = false;
+    }
+
+    public boolean hasLibraryPopup() {
+        return showHelp || showCorePicker || popupSystem != null;
+    }
     protected boolean showHelp, showCorePicker;
     protected boolean serverLibrary;
     protected boolean libraryLoading;
@@ -101,7 +123,7 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     @Override
     protected void init() {
         super.init();
-        serverLibrary = ClientLibraryCache.useServerLibrary();
+        serverLibrary = portableLaunch == null && ClientLibraryCache.useServerLibrary();
 
         backBtn = addRenderableWidget(button(Component.literal("⌂"), b -> {
             view = View.CARDS;
@@ -159,11 +181,51 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
         manageBtn.visible = false;
         addWidget(manageBtn);
 
+        int accessX = 14 + textWidth(this instanceof ModernCoreSelectScreen ? "RETROCONSOLE" : "§lRETRO CONSOLE");
+        accessBtn = addRenderableWidget(button(ModTexts.c("access.button"), b -> openConsoleAccess())
+                .pos(accessX, 4).size(52, 18)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(ModTexts.c("access.title"))).build());
+        accessBtn.visible = canEditConsole();
+        refreshCatalog();
+    }
+
+    private RetroConsoleBlockEntity worldConsole() {
+        if (portableLaunch != null || consolePos == null || minecraft == null || minecraft.level == null) return null;
+        return minecraft.level.getBlockEntity(consolePos) instanceof RetroConsoleBlockEntity console ? console : null;
+    }
+
+    private boolean canEditConsole() {
+        return worldConsole() != null && minecraft.player != null
+                && (minecraft.player.hasPermissions(2) || minecraft.isLocalServer())
+                && NetAccess.canSendToServer(RetroPayloads.CONSOLE_ACCESS);
+    }
+
+    private void openConsoleAccess() {
+        var console = worldConsole();
+        if (console == null || console.getConsoleId() == null || !canEditConsole()) return;
+        var core = view == View.MANUAL ? selectedCore : coreFor(selectedRom);
+        minecraft.setScreen(new ConsoleAccessScreen(this, consolePos, console.getConsoleId(), console.access(),
+                selectedRom == null ? "" : selectedRom.id(), core == null ? "" : core.id()));
+    }
+
+    private ConsoleAccess currentAccess() {
+        var console = worldConsole();
+        return console == null ? ConsoleAccess.OPEN : console.access();
+    }
+
+    private void refreshCatalog() {
+        consoleAccess = currentAccess();
+        selectedRom = null;
+        selectedCore = null;
+        popupSystem = null;
+        showCorePicker = false;
         if (serverLibrary) {
             libraryLoading = true;
             ClientLibraryCache.request(consolePos);
         } else {
             lib.scan();
+            lib.roms.removeIf(rom -> !consoleAccess.allowsRom(rom.id()));
+            lib.cores.removeIf(core -> !consoleAccess.allowsCore(core.id()));
             onLibraryReady();
         }
     }
@@ -180,6 +242,7 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     @Override
     public void tick() {
         super.tick();
+        if (!consoleAccess.equals(currentAccess())) refreshCatalog();
         if (libraryLoading) {
             ClientLibraryCache.poll(consolePos).ifPresent(this::onServerLibraryReceived);
         }
@@ -188,6 +251,7 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     protected void onLibraryReady() {
         rebuildTabs();
         loadPrefs();
+        if (!consoleAccess.core().isEmpty()) selectedCore = coreById(consoleAccess.core());
         String heroId = PlayStats.lastPlayedRomId();
         heroRom = heroId == null ? null
                 : lib.roms.stream().filter(r -> r.id().equals(heroId)).findFirst().orElse(null);
@@ -247,6 +311,7 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     /** Core for a game: per-file player choice → per-system choice → system priorities. */
     protected RomLibrary.Core coreFor(RomLibrary.Rom rom) {
         if (rom == null) return null;
+        if (!consoleAccess.core().isEmpty()) return coreById(consoleAccess.core());
         RomLibrary.Core c = coreById(overrides.get(rom.id()));
         return c != null ? c : coreForSystem(rom.system());
     }
@@ -272,6 +337,11 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
             }
             return;
         }
+        if (portableLaunch != null) {
+            if (portableLaunch.open(selectedRom, core, loadAuto)) savePrefs();
+            return;
+        }
+        if (!currentAccess().allows(core.id(), selectedRom.id())) return;
         savePrefs();
         PlayStats.onLaunch(selectedRom.id());
         blip(2.0f);
@@ -427,6 +497,7 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
         startBtn.visible = !cards;
         if (cards) pickCoreBtn.visible = false;
 
+        accessBtn.visible = canEditConsole() && !hasLibraryPopup();
         renderHeader(g);
         if (libraryLoading) {
             centerText(g, ModTexts.s("gui.loading"), width / 2, height / 2, 0xFFC0C8D0);
@@ -471,8 +542,9 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
     }
 
     protected void renderStats(GuiGraphics g, String stats) {
-        drawText(g, "§8" + trimText(stats, Math.max(0, manageButtonRight() - manageBtn.getWidth() - 116)),
-                110, 8, 0xFFFFFFFF);
+        int x = accessBtn.visible ? accessBtn.getX() + accessBtn.getWidth() + 6 : 110;
+        drawText(g, "§8" + trimText(stats, Math.max(0, manageButtonRight() - manageBtn.getWidth() - x - 6)),
+                x, 8, 0xFFFFFFFF);
     }
 
     protected int manageButtonRight() { return width - 40; }
@@ -481,7 +553,7 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
     private void renderManageButton(GuiGraphics g, int mx, int my, float partialTick) {
         boolean popup = popupSystem != null && view == View.CARDS;
         var core = view == View.MANUAL ? selectedCore : coreFor(selectedRom);
-        manageBtn.visible = (selectedRom != null && NetAccess.canSendToServer(RetroPayloads.GAME_SAVES_REQUEST)
+        manageBtn.visible = portableLaunch == null && (selectedRom != null && NetAccess.canSendToServer(RetroPayloads.GAME_SAVES_REQUEST)
                 || core != null && NetAccess.canSendToServer(RetroPayloads.LIBRARY_CORE_SETTINGS_REQUEST))
                 && !showHelp && !showCorePicker;
         if (!manageBtn.visible) return;
@@ -569,7 +641,7 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
         long st = SaveStates.saveTime(heroRom.id());
         if (st > 0) line += ModTexts.s("hero.save") + PlayStats.formatAgo(st);
         drawText(g, trimText(line, w - tw - 60), tx, y + 38, 0xFF9098A0);
-        drawText(g, ModTexts.s("hero.hint"), tx, y + 52, 0xFF707880);
+        drawText(g, portableLaunch != null && width < 380 ? Component.translatable("retroconsole_phone_games.hero_hint").getString() : ModTexts.s("hero.hint"), tx, y + 52, 0xFF707880);
 
         g.pose().pushPose();
         g.pose().translate(x + w - 24, y + h / 2f - 8, 0);

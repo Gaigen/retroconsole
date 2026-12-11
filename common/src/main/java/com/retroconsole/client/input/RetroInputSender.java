@@ -16,6 +16,13 @@ import net.minecraft.core.BlockPos;
  */
 public final class RetroInputSender {
 
+    public interface LocalTarget {
+        void button(int id, boolean pressed);
+        void analog(short leftX, short leftY, short rightX, short rightY);
+        void triggers(short left, short right, int pressed);
+    }
+
+    private final LocalTarget local;
     private final BlockPos consolePos;
     private final RetroInputBindings.StickState leftStick = new RetroInputBindings.StickState();
     private final RetroInputBindings.StickState rightStick = new RetroInputBindings.StickState();
@@ -33,7 +40,16 @@ public final class RetroInputSender {
     private int sentTriggerButtons;
 
     public RetroInputSender(BlockPos consolePos) {
+        this(consolePos, null);
+    }
+
+    private RetroInputSender(BlockPos consolePos, LocalTarget local) {
         this.consolePos = consolePos;
+        this.local = local;
+    }
+
+    public static RetroInputSender local(LocalTarget target) {
+        return new RetroInputSender(null, java.util.Objects.requireNonNull(target));
     }
 
     public BlockPos consolePos() {
@@ -41,11 +57,12 @@ public final class RetroInputSender {
     }
 
     private void sendButton(int retroId, boolean pressed) {
-        NetAccess.sendToServer(RetroPayloads.INPUT, new RetroInputPacket(consolePos, retroId, pressed));
+        if (local != null) local.button(retroId, pressed);
+        else NetAccess.sendToServer(RetroPayloads.INPUT, new RetroInputPacket(consolePos, retroId, pressed));
     }
 
     public void setGamepadButtons(int buttons, int triggerButtons, short left, short right) {
-        if (NetAccess.canSendToServer(RetroPayloads.TRIGGERS)) {
+        if (local != null || NetAccess.canSendToServer(RetroPayloads.TRIGGERS)) {
             sendTriggers(left, right, triggerButtons);
         } else {
             buttons |= triggerButtons << LibretroBridge.RETRO_DEVICE_ID_JOYPAD_L2;
@@ -55,7 +72,8 @@ public final class RetroInputSender {
 
     private void sendTriggers(short left, short right, int pressed) {
         if (left == sentLt && right == sentRt && pressed == sentTriggerButtons) return;
-        NetAccess.sendToServer(RetroPayloads.TRIGGERS, new RetroTriggersPacket(consolePos, left, right, pressed));
+        if (local != null) local.triggers(left, right, pressed);
+        else NetAccess.sendToServer(RetroPayloads.TRIGGERS, new RetroTriggersPacket(consolePos, left, right, pressed));
         sentLt = left;
         sentRt = right;
         sentTriggerButtons = pressed;
@@ -103,7 +121,7 @@ public final class RetroInputSender {
 
     public void releaseAll() {
         setButtonMasks(0, 0);
-        if (NetAccess.canSendToServer(RetroPayloads.TRIGGERS)) sendTriggers((short) 0, (short) 0, 0);
+        if (local != null || NetAccess.canSendToServer(RetroPayloads.TRIGGERS)) sendTriggers((short) 0, (short) 0, 0);
     }
 
     public void clearKeyboardAnalog() { leftStick.clear(); rightStick.clear(); }
@@ -111,7 +129,7 @@ public final class RetroInputSender {
     public void sendAnalogZeros() {
         gpLx = gpLy = gpRx = gpRy = 0;
         sentLx = sentLy = sentRx = sentRy = 0;
-        NetAccess.sendToServer(RetroPayloads.ANALOG, new RetroAnalogPacket(consolePos, (short) 0, (short) 0, (short) 0, (short) 0));
+        sendAnalog((short) 0, (short) 0, (short) 0, (short) 0);
     }
 
     public RetroInputBindings.StickState rightStick() {
@@ -139,7 +157,12 @@ public final class RetroInputSender {
         sentLy = ly;
         sentRx = rx;
         sentRy = ry;
-        NetAccess.sendToServer(RetroPayloads.ANALOG, new RetroAnalogPacket(consolePos, lx, ly, rx, ry));
+        sendAnalog(lx, ly, rx, ry);
+    }
+
+    private void sendAnalog(short lx, short ly, short rx, short ry) {
+        if (local != null) local.analog(lx, ly, rx, ry);
+        else NetAccess.sendToServer(RetroPayloads.ANALOG, new RetroAnalogPacket(consolePos, lx, ly, rx, ry));
     }
 
     private static short merge(short keyboard, short gamepad) {

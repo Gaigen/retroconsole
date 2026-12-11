@@ -477,5 +477,17 @@
   "retroconsole.library.open_saves": "Открыть папку моих сохранений",
   "retroconsole.library.core_save_notice": "Некоторые эмуляторы хранят свои файлы в папке сохранений игрока.",
   "retroconsole.play.core_error.in_use": "Выключи консоли с этим ядром, чтобы прочитать его настройки.",
-  "key.categories.retroconsole": "Retro Console"
+  "key.categories.retroconsole": "Retro Console",
+  "retroconsole.access.button": "Доступ",
+  "retroconsole.access.title": "Доступ к приставке",
+  "retroconsole.access.hint": "Пустое поле снимает ограничение.",
+  "retroconsole.access.folder": "Папка с играми (например, gamecube)",
+  "retroconsole.access.game": "Одна игра (путь внутри папки ROM)",
+  "retroconsole.access.core": "Идентификатор ядра",
+  "retroconsole.access.use_selection": "Из выбора",
+  "retroconsole.access.clear": "Очистить",
+  "retroconsole.access.save": "Сохранить",
+  "retroconsole.access.invalid": "Укажите существующую папку, игру или ядро из библиотеки сервера.",
+  "retroconsole.access.saved": "Доступ к приставке обновлён.",
+  "retroconsole.access.denied": "Эта приставка не разрешает выбранную игру или ядро."
 }

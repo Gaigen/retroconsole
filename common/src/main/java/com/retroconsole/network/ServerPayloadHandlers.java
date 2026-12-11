@@ -1,5 +1,6 @@
 package com.retroconsole.network;
 
+import com.retroconsole.block.ConsoleAccess;
 import com.retroconsole.block.RetroConsoleBlockEntity;
 import com.retroconsole.bridge.CachedCoreSettings;
 import com.retroconsole.config.CoreOptionView;
@@ -15,6 +16,7 @@ import com.retroconsole.platform.OsUtil;
 import com.retroconsole.server.ServerConsoles;
 import com.retroconsole.server.ServerPlayStats;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -89,11 +91,32 @@ public final class ServerPayloadHandlers {
     public static void handleCoreSelect(RetroCoreSelectPacket pkt, NetContext ctx) {
         ctx.enqueue(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
-            if (!isNear(player, pkt.pos(), controlDistanceSq())) return;
-            if (player.level().getBlockEntity(pkt.pos())
-                    instanceof RetroConsoleBlockEntity console) {
-                console.selectGame(pkt.coreName(), pkt.romId(), player.getUUID(), pkt.loadAuto());
+            var console = nearbyConsole(player, pkt.pos());
+            if (console == null) return;
+            if (!pkt.romId().isEmpty() && !console.isLaunchAllowed(pkt.coreName(), pkt.romId())) {
+                player.displayClientMessage(Component.translatable("retroconsole.access.denied"), true);
+                return;
             }
+            console.selectGame(pkt.coreName(), pkt.romId(), player.getUUID(), pkt.loadAuto());
+        });
+    }
+
+    public static void handleConsoleAccess(RetroConsoleAccessPacket pkt, NetContext ctx) {
+        ctx.enqueue(() -> {
+            if (!(ctx.player() instanceof ServerPlayer player)) return;
+            if (!player.hasPermissions(2) && !player.serverLevel().getServer().isSingleplayerOwner(player.getGameProfile())) return;
+
+            var console = nearbyConsole(player, pkt.pos());
+            if (console == null || !pkt.consoleId().equals(console.getConsoleId())) return;
+            var access = ConsoleAccess.parse(pkt.folder(), pkt.rom(), pkt.core()).orElse(null);
+            if (access == null || !RetroConsolePaths.isCatalogFolder(access.folder())
+                    || !access.rom().isEmpty() && !RetroConsolePaths.matchesAccess(access, access.rom())
+                    || !access.core().isEmpty() && ServerConsoles.findInstalledCore(access.core()) == null) {
+                player.displayClientMessage(Component.translatable("retroconsole.access.invalid"), true);
+                return;
+            }
+            console.setAccess(access);
+            player.displayClientMessage(Component.translatable("retroconsole.access.saved"), true);
         });
     }
 
@@ -114,13 +137,19 @@ public final class ServerPayloadHandlers {
     public static void handleLibraryRequest(RetroLibraryRequestPacket pkt, NetContext ctx) {
         ctx.enqueue(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
-            if (!isNear(player, pkt.consolePos(), controlDistanceSq())) return;
-            if (!(player.level().getBlockEntity(pkt.consolePos())
-                    instanceof RetroConsoleBlockEntity)) return;
+            var console = nearbyConsole(player, pkt.consolePos());
+            if (console == null) return;
             RomLibrary lib = new RomLibrary();
             lib.scan();
+            var access = console.access();
+            lib.cores.removeIf(core -> !access.allowsCore(core.id()));
+            lib.roms.removeIf(rom -> !access.allowsRom(rom.id()));
             ArtFiles.ensureForSystems(RetroConsolePaths.artDir(), GameSystem.all());
-            var stats = ServerPlayStats.exportFor(player.getUUID());
+            Set<String> catalogIds = new HashSet<>();
+            lib.roms.forEach(rom -> catalogIds.add(rom.id()));
+            var stats = ServerPlayStats.exportFor(player.getUUID()).stream()
+                    .filter(stat -> !access.restricted() || catalogIds.contains(stat.romId()))
+                    .toList();
             RetroLibraryPacket library = RetroLibraryPacket.from(pkt.consolePos(), lib, stats);
             NetAccess.sendToPlayer(player, RetroPayloads.LIBRARY, library);
 
@@ -189,7 +218,9 @@ public final class ServerPayloadHandlers {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
             RetroCoreOptionsRequest request = packet.options();
             RetroConsoleBlockEntity console = nearbyConsole(player, request.pos());
-            Path core = console == null ? null : ServerConsoles.findInstalledCore(packet.coreId());
+            Path core = console == null || !console.access().allowsCore(packet.coreId())
+                    || !packet.romId().isEmpty() && !console.isLaunchAllowed(packet.coreId(), packet.romId())
+                    ? null : ServerConsoles.findInstalledCore(packet.coreId());
             Path rom = packet.romId().isEmpty() || core == null ? null
                     : RetroConsolePaths.resolveRomFile(packet.romId()).orElse(null);
             if (core == null || (!packet.romId().isEmpty() && rom == null)) {
@@ -250,8 +281,9 @@ public final class ServerPayloadHandlers {
     public static void handleGameSaves(RetroGameSaves.Request request, NetContext ctx) {
         ctx.enqueue(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
-            Path rom = nearbyConsole(player, request.pos()) == null ? null
-                    : RetroConsolePaths.resolveRomFile(request.romId()).orElse(null);
+            var console = nearbyConsole(player, request.pos());
+            Path rom = console == null || !RetroConsolePaths.matchesAccess(console.access(), request.romId())
+                    ? null : RetroConsolePaths.resolveRomFile(request.romId()).orElse(null);
             if (rom == null) {
                 NetAccess.sendToPlayer(player, RetroPayloads.GAME_SAVES,
                         new RetroGameSaves(request.requestId(), RetroGameSaves.Status.UNAVAILABLE, List.of()));
@@ -290,33 +322,9 @@ public final class ServerPayloadHandlers {
         var core = console.getCore();
         if (core == null) return optionsError(request, unavailable);
 
-        UUID session = core.coreOptionSession();
-        var action = request.action();
-        boolean list = action.isList();
-        if (!list && !session.equals(request.session())) {
-            return optionsError(request, RetroCoreOptionsPacket.Status.STALE);
-        }
         boolean writable = player.hasPermissions(2)
                 || player.serverLevel().getServer().isSingleplayerOwner(player.getGameProfile());
-        var status = RetroCoreOptionsPacket.Status.READY;
-        try {
-            if (action.isEdit()) {
-                if (!writable) return optionsError(request, RetroCoreOptionsPacket.Status.FORBIDDEN);
-                boolean saved = action.isPort()
-                        ? core.saveControllerPort(request.keyOrQuery(), request.value(), action.isReset())
-                        : core.saveCoreOption(request.keyOrQuery(), request.value(), action.isReset());
-                status = saved ? RetroCoreOptionsPacket.Status.SAVED : RetroCoreOptionsPacket.Status.INVALID;
-            }
-            String key = list ? null : request.keyOrQuery();
-            CoreOptionView.Page page = action.isPort() ? core.controllerPortMenu(key)
-                    : core.coreOptionMenu(list ? request.keyOrQuery() : "", request.page(), key,
-                            list ? CoreOptionView.Filter.fromId(request.value()) : CoreOptionView.Filter.ALL);
-            return new RetroCoreOptionsPacket(request.requestId(), session, writable, status,
-                    page.hasMore(), page.options());
-        } catch (IOException | RuntimeException e) {
-            LOGGER.warn("Could not access core options for console at {}: {}", request.pos(), e.getMessage());
-            return optionsError(request, RetroCoreOptionsPacket.Status.IO_ERROR);
-        }
+        return CoreSessionSettings.apply(core, request, writable);
     }
 
     private static RetroCoreOptionsPacket optionsError(RetroCoreOptionsRequest request, RetroCoreOptionsPacket.Status status) {

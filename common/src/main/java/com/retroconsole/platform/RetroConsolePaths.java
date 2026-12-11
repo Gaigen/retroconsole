@@ -1,12 +1,15 @@
 package com.retroconsole.platform;
 
+import com.retroconsole.block.ConsoleAccess;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -84,6 +87,29 @@ public final class RetroConsolePaths {
             return Optional.empty();
         }
         return Optional.of(resolved);
+    }
+
+    public static boolean matchesAccess(ConsoleAccess access, String romId) {
+        if (!access.restrictsRoms()) return true;
+        if (!access.allowsRom(romId)) return false;
+        try {
+            Path root = romsDir().toRealPath();
+            Path file = resolveRomFile(romId).orElseThrow().toRealPath();
+            return file.startsWith(root) && access.allowsFolder(root.relativize(file).toString().replace('\\', '/'));
+        } catch (IOException | NoSuchElementException | IllegalArgumentException invalid) {
+            return false;
+        }
+    }
+
+    public static boolean isCatalogFolder(String folder) {
+        if (folder.isEmpty()) return true;
+        try {
+            Path root = romsDir().toRealPath();
+            Path directory = root.resolve(folder).toRealPath();
+            return directory.startsWith(root) && Files.isDirectory(directory);
+        } catch (IOException | IllegalArgumentException invalid) {
+            return false;
+        }
     }
 
     /** Console card art in the menu: config/retroconsole/art/{folder}.png */

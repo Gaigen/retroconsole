@@ -15,6 +15,9 @@
     ],
     "client": [
       "com.retroconsole.fabric.client.RetroConsoleFabricClient"
+    ],
+    "pocket_slate:phone_apps": [
+      "com.retroconsole.phonegames.PhoneGamesModule"
     ]
   },
   "mixins": [
@@ -25,5 +28,8 @@
     "minecraft": "~1.21.1",
     "java": ">=21",
     "fabric-api": "*"
+  },
+  "suggests": {
+    "retroconsole_media": ">=0.1.0-chromium.32"
   }
 }

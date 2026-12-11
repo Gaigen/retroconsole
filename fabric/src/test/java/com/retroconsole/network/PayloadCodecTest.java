@@ -56,7 +56,7 @@ class PayloadCodecTest {
    Class<?> type=(Class<?>)((ParameterizedType)field.getGenericType()).getActualTypeArguments()[0];
    if (type != RetroFrameChunk.class) roundTrip(definition,sample(type));
   }
-  assertEquals(33,ids.size());
+  assertEquals(34,ids.size());
  }
  @SuppressWarnings({"rawtypes","unchecked"})
  private void roundTrip(NetPayload definition,Object original) {

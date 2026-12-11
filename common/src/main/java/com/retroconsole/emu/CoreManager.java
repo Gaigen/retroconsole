@@ -155,6 +155,12 @@ public class CoreManager {
 
     public LibretroRuntime loadCoreAndGame(Path corePath, Path romPath, PlayerPaths playerPaths,
                                            Consumer<String> recordPhase) {
+        return SaveAccess.open(romPath, playerPaths,
+                () -> loadReservedCore(corePath, romPath, playerPaths, recordPhase));
+    }
+
+    private LibretroRuntime loadReservedCore(Path corePath, Path romPath, PlayerPaths playerPaths,
+                                             Consumer<String> recordPhase) {
         boolean pcsx2 = corePath.getFileName().toString().toLowerCase().contains("pcsx2");
         Pcsx2MemcardSync.Session pcsx2Session = null;
         if (pcsx2) {

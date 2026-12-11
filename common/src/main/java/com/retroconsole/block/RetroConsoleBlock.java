@@ -48,8 +48,8 @@ public class RetroConsoleBlock extends BaseEntityBlock {
     public static final EnumProperty<RetroTone> TONE = EnumProperty.create("tone", RetroTone.class);
     public static final MapCodec<RetroConsoleBlock> CODEC = simpleCodec(RetroConsoleBlock::new);
 
-    // Each silhouette uses the corresponding block model's geometry.
-    private static final Map<ConsoleStyle, Map<ConsoleState, Map<Direction, VoxelShape>>> SHAPES = createShapes();
+    private static final Map<ConsoleStyle, Map<Direction, VoxelShape>> CHASSIS = createShapes();
+    private static final Map<ConsoleStyle, Map<Direction, VoxelShape>> OUTLINE = createOutlines();
 
     public RetroConsoleBlock(Properties properties) {
         super(properties);
@@ -60,16 +60,22 @@ public class RetroConsoleBlock extends BaseEntityBlock {
                 .setValue(TONE, RetroTone.CREAM));
     }
 
-    private static Map<ConsoleStyle, Map<ConsoleState, Map<Direction, VoxelShape>>> createShapes() {
-        Map<ConsoleStyle, Map<ConsoleState, Map<Direction, VoxelShape>>> shapes = new EnumMap<>(ConsoleStyle.class);
+    private static Map<ConsoleStyle, Map<Direction, VoxelShape>> createShapes() {
+        var shapes = new EnumMap<ConsoleStyle, Map<Direction, VoxelShape>>(ConsoleStyle.class);
         for (ConsoleStyle style : ConsoleStyle.values()) {
-            Map<ConsoleState, Map<Direction, VoxelShape>> states = new EnumMap<>(ConsoleState.class);
-            for (ConsoleState state : ConsoleState.values()) {
-                states.put(state, rotated(ConsoleShapes.boxes(style, state)));
-            }
-            shapes.put(style, states);
+            shapes.put(style, rotated(ConsoleShapes.boxes(style, ConsoleState.OFF)));
         }
         return shapes;
+    }
+
+    private static Map<ConsoleStyle, Map<Direction, VoxelShape>> createOutlines() {
+        var outlines = new EnumMap<ConsoleStyle, Map<Direction, VoxelShape>>(ConsoleStyle.class);
+        for (var entry : CHASSIS.entrySet()) {
+            var directions = new EnumMap<Direction, VoxelShape>(Direction.class);
+            entry.getValue().forEach((facing, shape) -> directions.put(facing, Shapes.create(shape.bounds())));
+            outlines.put(entry.getKey(), directions);
+        }
+        return outlines;
     }
 
     private static Map<Direction, VoxelShape> rotated(double[][] boxes) {
@@ -101,7 +107,12 @@ public class RetroConsoleBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPES.get(state.getValue(STYLE)).get(state.getValue(CONSOLE_STATE)).get(state.getValue(FACING));
+        return OUTLINE.get(state.getValue(STYLE)).get(state.getValue(FACING));
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return CHASSIS.get(state.getValue(STYLE)).get(state.getValue(FACING));
     }
 
     @Nullable
@@ -175,7 +186,7 @@ public class RetroConsoleBlock extends BaseEntityBlock {
                 && !ServerConsoles.hasEmulator(console.getConsoleId())
                 // A boot in flight has no Entry yet — do not restart it on every click.
                 && !ServerConsoles.isBooting(console.getConsoleId())) {
-            if (!console.getCoreName().isEmpty()) {
+            if (!console.getCoreName().isEmpty() && console.isLaunchAllowed(console.getCoreName(), romId)) {
                 UUID owner = console.getOwnerId() != null ? console.getOwnerId() : serverPlayer.getUUID();
                 console.selectGame(console.getCoreName(), romId, owner, true);
             } else {

@@ -22,3 +22,10 @@ type="required"
 versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="retroconsole_media"
+type="optional"
+versionRange="[0.1.0-chromium.32,)"
+ordering="AFTER"
+side="CLIENT"

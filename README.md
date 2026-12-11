@@ -8,7 +8,15 @@
 
 NeoForge and Fabric mod for **Minecraft 1.21.1** that runs [libretro](https://www.libretro.com/) cores inside the game. Place a console block in the world, pick a game from the built-in library UI, and play on an in-world TV screen or in a fullscreen viewer.
 
-**Version:** 0.3.2 (early release — expect rough edges)
+**Version:** 0.4.0-beta.1
+
+## Console access and phone play
+
+Open a console's game library and choose **Access** as a server operator or world owner. Enter a folder within the server's ROM library, one ROM ID, an installed core ID, or any combination. **Use selection** copies the selected game and its core. Clear the fields and save to restore the full catalog. Rules belong to each placed block and apply to everyone who uses it. Changing a rule stops a game that the new rule excludes.
+
+Install Pocket Slate 0.1.0-chromium.32 or newer alongside RetroConsole to get **Games** in the phone launcher. The integrated portable player supports SNES with Snes9x from your local RetroConsole library. It uses local RetroConsole saves. TV and phone sessions reserve the same save when they use it.
+
+To build with local Pocket Slate artifacts instead of its GitHub Release, supply `-PphoneFabricJar=<path>` and `-PphoneNeoForgeJar=<path>` for your target loaders. The game loads Pocket Slate separately when you install it.
 
 ## Download
 
@@ -16,8 +24,8 @@ Pre-built JARs: **[GitHub Releases](https://github.com/Gaigen/retroconsole/relea
 
 | Loader | File |
 |--------|------|
-| NeoForge | `retroconsole-0.3.5+1.21.1-neoforge.jar` |
-| Fabric | `retroconsole-0.3.5+1.21.1-fabric.jar` (needs Fabric API) |
+| NeoForge | `retroconsole-0.4.0-beta.1+1.21.1-neoforge.jar` |
+| Fabric | `retroconsole-0.4.0-beta.1+1.21.1-fabric.jar` (needs Fabric API) |
 
 Requirements: Minecraft **1.21.1**, NeoForge **21.1.x** or Fabric Loader **0.16+**, Java **21**. The mod does **not** include libretro cores, BIOS, or ROMs. Both loaders read the same `config/retroconsole.json`, so settings carry over between them.
 
@@ -532,8 +540,8 @@ In the **library** UI: arrow keys navigate, Enter launches, right-click toggles 
 
 Outputs:
 
-- `neoforge/build/libs/retroconsole-0.3.5+1.21.1-neoforge.jar`
-- `fabric/build/libs/retroconsole-0.3.5+1.21.1-fabric.jar`
+- `neoforge/build/libs/retroconsole-0.4.0-beta.1+1.21.1-neoforge.jar`
+- `fabric/build/libs/retroconsole-0.4.0-beta.1+1.21.1-fabric.jar`
 
 To rebuild the headless GL library, use `./gradlew :neoforge:copyHeadlessGLToResources`
 with the platform C compiler. Linux also requires EGL/OpenGL development headers.
