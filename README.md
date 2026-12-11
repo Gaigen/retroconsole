@@ -8,7 +8,7 @@
 
 Forge and Fabric mod for **Minecraft 1.20.1** that runs [libretro](https://www.libretro.com/) cores inside the game. Place a console block in the world, pick a game from the built-in library UI, and play on an in-world TV screen or in a fullscreen viewer.
 
-**Version:** 0.3.4 (early release)
+**Version:** 0.4.0-beta.1
 
 ## Download
 
@@ -16,10 +16,17 @@ Build the JARs locally using the commands below, or use a matching build supplie
 
 | Loader | Build artifact |
 |--------|----------------|
-| Forge | `retroconsole-0.3.4+1.20.1-forge.jar` |
-| Fabric | `retroconsole-0.3.4+1.20.1-fabric.jar` (needs Fabric API) |
+| Forge | `retroconsole-0.4.0-beta.1+1.20.1-forge.jar` |
+| Fabric | `retroconsole-0.4.0-beta.1+1.20.1-fabric.jar` (needs Fabric API) |
 
 Requirements: Minecraft **1.20.1**, Forge **47.4.0** or Fabric Loader **0.16.14** and Fabric API **0.92.2+1.20.1**, and Java **17**. Libretro cores, BIOS and ROMs are not included. Back up worlds and saves before testing.
+
+## What's new in 0.4.0-beta.1
+
+- Six cartridge and disc console styles with smooth loading animations and an outline that stays fixed while the mechanism moves.
+- A cabinet CRT option for single and linked screens, plus three gamepad designs.
+- More room for platform labels in the game library.
+- World owners and server operators can open **Access** from a placed console's library and limit it to a ROM folder, one game, an installed core, or a combination. Clear the fields to restore full access.
 
 ## Changes in the 0.3.4 backport
 
@@ -522,8 +529,8 @@ In the **library** UI: arrow keys navigate, Enter launches, right-click toggles 
 
 Outputs:
 
-- `forge/build/libs/retroconsole-0.3.4+1.20.1-forge.jar`
-- `fabric/build/libs/retroconsole-0.3.4+1.20.1-fabric.jar`
+- `forge/build/libs/retroconsole-0.4.0-beta.1+1.20.1-forge.jar`
+- `fabric/build/libs/retroconsole-0.4.0-beta.1+1.20.1-fabric.jar`
 
 To rebuild the headless rendering libraries, use `./gradlew :forge:buildHeadlessGL`
 with the platform C compiler and Vulkan headers installed. Linux also requires

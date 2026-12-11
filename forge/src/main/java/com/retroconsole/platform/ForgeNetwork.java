@@ -10,7 +10,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import io.netty.handler.codec.DecoderException;
 import java.util.function.Supplier;
 public final class ForgeNetwork {
- private static final String VERSION="1.20.1-8";
+ private static final String VERSION="1.20.1-9";
  public static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(new ResourceLocation("retroconsole","main"),()->VERSION,VERSION::equals,VERSION::equals);
  private static final String JPEG_VERSION = "1";
  public static final SimpleChannel JPEG_CHANNEL = NetworkRegistry.newSimpleChannel(

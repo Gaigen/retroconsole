@@ -1,6 +1,7 @@
 package com.retroconsole.client;
 
 import com.retroconsole.library.GameSystem;
+import com.retroconsole.block.ConsoleAccess;
 import com.retroconsole.block.RetroConsoleBlockEntity;
 import com.retroconsole.block.ScreenBlockEntity;
 import com.retroconsole.client.library.ClientPlayerData;
@@ -41,7 +42,8 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     protected enum View { CARDS, LIST, MANUAL }
 
     protected static final int ITEM_H = 16;
-    protected static final int CARD_H = 88;
+    private static final int CARD_ART_H = 62;
+    protected static final int CARD_H = CARD_ART_H + 32;
 
     // System tab strip of the list view. It scrolls sideways instead of wrapping
     // because a library with a dozen systems would otherwise eat the list height.
@@ -79,6 +81,8 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     protected EditBox searchBox;
     protected Button startBtn, pickCoreBtn, backBtn, modeBtn, folderBtn, settingsBtn, helpBtn, appearanceBtn;
     private LibraryButton manageBtn;
+    private Button accessBtn;
+    private ConsoleAccess consoleAccess = ConsoleAccess.OPEN;
     protected boolean showHelp, showCorePicker;
     protected boolean serverLibrary;
     protected boolean libraryLoading;
@@ -159,11 +163,51 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
         manageBtn.visible = false;
         addWidget(manageBtn);
 
+        int accessX = 14 + textWidth(this instanceof ModernCoreSelectScreen ? "RETROCONSOLE" : "§lRETRO CONSOLE");
+        accessBtn = addRenderableWidget(button(ModTexts.c("access.button"), b -> openConsoleAccess())
+                .pos(accessX, 4).size(52, 18)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(ModTexts.c("access.title"))).build());
+        accessBtn.visible = canEditConsole();
+        refreshCatalog();
+    }
+
+    private RetroConsoleBlockEntity worldConsole() {
+        if (consolePos == null || minecraft == null || minecraft.level == null) return null;
+        return minecraft.level.getBlockEntity(consolePos) instanceof RetroConsoleBlockEntity console ? console : null;
+    }
+
+    private boolean canEditConsole() {
+        return worldConsole() != null && minecraft.player != null
+                && (minecraft.player.hasPermissions(2) || minecraft.isLocalServer())
+                && NetAccess.canSendToServer(RetroPayloads.CONSOLE_ACCESS);
+    }
+
+    private void openConsoleAccess() {
+        var console = worldConsole();
+        if (console == null || console.getConsoleId() == null || !canEditConsole()) return;
+        var core = view == View.MANUAL ? selectedCore : coreFor(selectedRom);
+        minecraft.setScreen(new ConsoleAccessScreen(this, consolePos, console.getConsoleId(), console.access(),
+                selectedRom == null ? "" : selectedRom.id(), core == null ? "" : core.id()));
+    }
+
+    private ConsoleAccess currentAccess() {
+        var console = worldConsole();
+        return console == null ? ConsoleAccess.OPEN : console.access();
+    }
+
+    private void refreshCatalog() {
+        consoleAccess = currentAccess();
+        selectedRom = null;
+        selectedCore = null;
+        popupSystem = null;
+        showCorePicker = false;
         if (serverLibrary) {
             libraryLoading = true;
             ClientLibraryCache.request(consolePos);
         } else {
             lib.scan();
+            lib.roms.removeIf(rom -> !consoleAccess.allowsRom(rom.id()));
+            lib.cores.removeIf(core -> !consoleAccess.allowsCore(core.id()));
             onLibraryReady();
         }
     }
@@ -180,6 +224,7 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     @Override
     public void tick() {
         super.tick();
+        if (!consoleAccess.equals(currentAccess())) refreshCatalog();
         if (libraryLoading) {
             ClientLibraryCache.poll(consolePos).ifPresent(this::onServerLibraryReceived);
         }
@@ -188,6 +233,7 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     protected void onLibraryReady() {
         rebuildTabs();
         loadPrefs();
+        if (!consoleAccess.core().isEmpty()) selectedCore = coreById(consoleAccess.core());
         String heroId = PlayStats.lastPlayedRomId();
         heroRom = heroId == null ? null
                 : lib.roms.stream().filter(r -> r.id().equals(heroId)).findFirst().orElse(null);
@@ -247,6 +293,7 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     /** Core for a game: per-file player choice → per-system choice → system priorities. */
     protected RomLibrary.Core coreFor(RomLibrary.Rom rom) {
         if (rom == null) return null;
+        if (!consoleAccess.core().isEmpty()) return coreById(consoleAccess.core());
         RomLibrary.Core c = coreById(overrides.get(rom.id()));
         return c != null ? c : coreForSystem(rom.system());
     }
@@ -272,6 +319,7 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
             }
             return;
         }
+        if (!currentAccess().allows(core.id(), selectedRom.id())) return;
         savePrefs();
         PlayStats.onLaunch(selectedRom.id());
         blip(2.0f);
@@ -427,6 +475,7 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
         startBtn.visible = !cards;
         if (cards) pickCoreBtn.visible = false;
 
+        accessBtn.visible = canEditConsole() && !showHelp && !showCorePicker && popupSystem == null;
         renderHeader(g);
         if (libraryLoading) {
             centerText(g, ModTexts.s("gui.loading"), width / 2, height / 2, 0xFFC0C8D0);
@@ -471,8 +520,9 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
     }
 
     protected void renderStats(GuiGraphics g, String stats) {
-        drawText(g, "§8" + trimText(stats, Math.max(0, manageButtonRight() - manageBtn.getWidth() - 116)),
-                110, 8, 0xFFFFFFFF);
+        int x = accessBtn.visible ? accessBtn.getX() + accessBtn.getWidth() + 6 : 110;
+        drawText(g, "§8" + trimText(stats, Math.max(0, manageButtonRight() - manageBtn.getWidth() - x - 6)),
+                x, 8, 0xFFFFFFFF);
     }
 
     protected int manageButtonRight() { return width - 40; }
@@ -537,17 +587,17 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
         g.fill(x - 1, y - 1, x + w + 1, y + CARD_H + 1, hover ? 0xFF4A5468 : COL_EDGE);
         g.fill(x, y, x + w, y + CARD_H, hover ? COL_HOVER : COL_PANEL_2);
 
-        int artH = CARD_H - 26;
+        int artH = CARD_ART_H;
         g.fill(x, y, x + w, y + artH, dim(s.color, 0.15f));
         g.fill(x, y + artH, x + w, y + artH + 2, s.color);
 
-        drawText(g, trimText(ModTexts.tab(s), w - 12), x + 6, y + artH + 6, 0xFFFFFFFF);
+        drawText(g, trimText(ModTexts.tab(s), w - 12), x + 6, y + artH + 7, 0xFFFFFFFF);
         long played = lib.roms.stream().filter(r -> r.system() == s)
                 .mapToLong(r -> PlayStats.playtimeSec(r.id())).sum();
         String info = games + " " + ModTexts.gamesWord(games)
                 + (hasCore ? "" : ModTexts.s("card.no_core"))
                 + (played > 0 ? "  §8" + PlayStats.formatPlaytime(played) : "");
-        drawText(g, trimText(info, w - 12), x + 6, y + artH + 16, 0xFF9098A0);
+        drawText(g, trimText(info, w - 12), x + 6, y + artH + 19, 0xFF9098A0);
     }
 
     protected void renderHero(GuiGraphics g, int mx, int my) {
@@ -598,7 +648,7 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
             int x = 10 + (i % cols) * (cw + 8);
             int y = top + (i / cols) * (CARD_H + 8) - (int) scrollCards;
             if (y + CARD_H < top - 4 || y > height) continue;
-            int artH = CARD_H - 26;
+            int artH = CARD_ART_H;
             TextureCache.Tex art = serverLibrary
                     ? ClientArtCache.get(s.folder)
                     : TextureCache.get(ArtGenerator.artDir().resolve(s.folder + ".png"));

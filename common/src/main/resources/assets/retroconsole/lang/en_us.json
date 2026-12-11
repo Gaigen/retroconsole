@@ -479,5 +479,17 @@
   "retroconsole.pad.design.short_grip": "Short grips",
   "retroconsole.pad.design.stepped": "Stepped",
   "retroconsole.pad.design.two_button": "Two-button",
-  "retroconsole.screen.design.cabinet": "CRT cabinet"
+  "retroconsole.screen.design.cabinet": "CRT cabinet",
+  "retroconsole.access.button": "Access",
+  "retroconsole.access.title": "Console access",
+  "retroconsole.access.hint": "Leave a field empty to allow all.",
+  "retroconsole.access.folder": "ROM folder (e.g. gamecube)",
+  "retroconsole.access.game": "One game (path inside ROMs)",
+  "retroconsole.access.core": "Core ID",
+  "retroconsole.access.use_selection": "Use selection",
+  "retroconsole.access.clear": "Clear fields",
+  "retroconsole.access.save": "Save",
+  "retroconsole.access.invalid": "Use an existing folder, game or core from the server library.",
+  "retroconsole.access.saved": "Console access updated.",
+  "retroconsole.access.denied": "This console does not allow that game or core."
 }

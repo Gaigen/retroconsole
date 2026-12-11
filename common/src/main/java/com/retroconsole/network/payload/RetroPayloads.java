@@ -10,6 +10,7 @@ import com.retroconsole.network.RetroCoopRequest;
 import com.retroconsole.network.RetroCoopState;
 import com.retroconsole.network.RetroCoreOptionsPacket;
 import com.retroconsole.network.RetroCoreOptionsRequest;
+import com.retroconsole.network.RetroConsoleAccessPacket;
 import com.retroconsole.network.RetroCoreSelectPacket;
 import com.retroconsole.network.RetroFramePacket;
 import com.retroconsole.network.RetroFrameChunk;
@@ -94,6 +95,8 @@ public final class RetroPayloads {
             NetPayload.of("analog", RetroAnalogPacket.STREAM_CODEC);
     public static final NetPayload<RetroViewPacket> VIEW =
             NetPayload.of("view", RetroViewPacket.STREAM_CODEC);
+    public static final NetPayload<RetroConsoleAccessPacket> CONSOLE_ACCESS =
+            NetPayload.of("console_access", RetroConsoleAccessPacket.STREAM_CODEC);
     public static final NetPayload<RetroCoreSelectPacket> CORE_SELECT =
             NetPayload.of("core_select", RetroCoreSelectPacket.STREAM_CODEC);
     public static final NetPayload<RetroSaveStatePacket> SAVE_STATE =
@@ -128,7 +131,7 @@ public final class RetroPayloads {
     public static final List<NetPayload<?>> SERVER_BOUND = List.<NetPayload<?>>of(
             POINTER, KEY, MOUSE, INPUT, ANALOG, VIEW, CORE_SELECT, SAVE_STATE,
             POWER_OFF, LIBRARY_REQUEST, COOP, AUDIO_SETTINGS, TRIGGERS, CORE_OPTIONS_REQUEST, CONTROLLER_PORTS_REQUEST,
-            COOP_REQUEST, EMULATOR_SETTINGS_REQUEST, LIBRARY_CORE_SETTINGS_REQUEST, GAME_SAVES_REQUEST);
+            COOP_REQUEST, EMULATOR_SETTINGS_REQUEST, LIBRARY_CORE_SETTINGS_REQUEST, GAME_SAVES_REQUEST, CONSOLE_ACCESS);
 
     public static final List<NetPayload<?>> ALL = all();
 
@@ -150,6 +153,7 @@ public final class RetroPayloads {
         server(ANALOG, ServerPayloadHandlers::handleAnalog);
         server(VIEW, ServerPayloadHandlers::handleView);
         server(CORE_SELECT, ServerPayloadHandlers::handleCoreSelect);
+        server(CONSOLE_ACCESS, ServerPayloadHandlers::handleConsoleAccess);
         server(SAVE_STATE, ServerPayloadHandlers::handleSaveState);
         server(POWER_OFF, ServerPayloadHandlers::handlePowerOff);
         server(LIBRARY_REQUEST, ServerPayloadHandlers::handleLibraryRequest);
