@@ -312,5 +312,9 @@
   "retroconsole.modern.help.close": "Esc / click · close",
   "retroconsole.modern.preview": "Last viewed frame",
   "retroconsole.modern.no_preview": "No preview yet",
-  "retroconsole.play.capture_compact": "Delete · release input"
+  "retroconsole.play.capture_compact": "Delete · release input",
+  "retroconsole.pad.design.short_grip": "Short grips",
+  "retroconsole.pad.design.stepped": "Stepped",
+  "retroconsole.pad.design.two_button": "Two-button",
+  "retroconsole.screen.design.cabinet": "CRT cabinet"
 }

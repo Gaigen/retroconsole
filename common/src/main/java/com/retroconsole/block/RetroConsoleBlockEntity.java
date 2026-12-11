@@ -17,6 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
+import net.minecraft.util.Mth;
+
 import java.util.UUID;
 
 public class RetroConsoleBlockEntity extends BlockEntity {
@@ -26,7 +28,10 @@ public class RetroConsoleBlockEntity extends BlockEntity {
     private String romId = "";
     private String coreName = "";
     private UUID ownerId;
+    private static final long LOADING_POSE_TICKS = 60;
+
     private boolean pendingLoadAuto;
+    private long loadingPoseUntil;
 
     public RetroConsoleBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RETRO_CONSOLE_BE, pos, state);
@@ -77,6 +82,7 @@ public class RetroConsoleBlockEntity extends BlockEntity {
     public void setRomId(String romId) {
         String old = this.romId;
         this.romId = romId;
+        if (romId.isEmpty()) loadingPoseUntil = 0;
         setChanged();
         if (level != null && !level.isClientSide()) {
             syncBlockEntityToClients();
@@ -115,6 +121,7 @@ public class RetroConsoleBlockEntity extends BlockEntity {
         this.coreName = coreName;
         this.pendingLoadAuto = loadAuto;
         this.romId = romId;
+        if (romId.isEmpty()) loadingPoseUntil = 0;
         setChanged();
         syncBlockEntityToClients();
         if (romId.isEmpty()) {
@@ -140,9 +147,30 @@ public class RetroConsoleBlockEntity extends BlockEntity {
         return id != null ? ServerConsoles.getCore(id) : null;
     }
 
+    /** Show the loading pose independently of how quickly the native core boots. */
+    void showLoadingPose() {
+        if (level != null && !level.isClientSide()
+                && getBlockState().getValue(RetroConsoleBlock.STYLE).hasLoadingPose()) {
+            loadingPoseUntil = level.getGameTime() + LOADING_POSE_TICKS;
+            syncBlockEntityToClients();
+        }
+    }
+
+    boolean isShowingLoadingPose() {
+        return level != null && level.getGameTime() < loadingPoseUntil
+                && getBlockState().getValue(RetroConsoleBlock.STYLE).hasLoadingPose();
+    }
+
+    public float loadingProgress(float partialTick) {
+        if (level == null || loadingPoseUntil == 0) return 1.0f;
+        float remaining = loadingPoseUntil - level.getGameTime() - partialTick;
+        return Mth.clamp(1.0f - remaining / LOADING_POSE_TICKS, 0.0f, 1.0f);
+    }
+
     private void startEmulator() {
         if (level instanceof ServerLevel && !coreName.isEmpty() && !romId.isEmpty()) {
             UUID id = getOrAssignConsoleId();
+            showLoadingPose();
             ServerConsoles.startEmulator(id, worldPosition, coreName, romId, ownerId, pendingLoadAuto);
             pendingLoadAuto = false;
         }
@@ -204,11 +232,16 @@ public class RetroConsoleBlockEntity extends BlockEntity {
         romId = input.getStringOr("RomId", "");
         coreName = input.getStringOr("CoreName", "");
         ownerId = input.read("OwnerId", UUIDUtil.CODEC).orElse(null);
+        if (level == null || level.isClientSide()) {
+            loadingPoseUntil = input.getLongOr("LoadingPoseUntil", 0);
+        }
     }
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveCustomOnly(registries);
+        CompoundTag tag = saveCustomOnly(registries);
+        if (isShowingLoadingPose()) tag.putLong("LoadingPoseUntil", loadingPoseUntil);
+        return tag;
     }
 
     @Override

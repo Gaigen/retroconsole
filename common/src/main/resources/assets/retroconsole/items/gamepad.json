@@ -62,6 +62,69 @@
           "type": "minecraft:model",
           "model": "retroconsole:item/gamepad/grip_lavender"
         }
+      },
+      {
+        "threshold": 9,
+        "model": {
+          "type": "minecraft:model",
+          "model": "retroconsole:item/gamepad/two_button/cream"
+        }
+      },
+      {
+        "threshold": 10,
+        "model": {
+          "type": "minecraft:model",
+          "model": "retroconsole:item/gamepad/two_button/graphite"
+        }
+      },
+      {
+        "threshold": 11,
+        "model": {
+          "type": "minecraft:model",
+          "model": "retroconsole:item/gamepad/two_button/lavender"
+        }
+      },
+      {
+        "threshold": 12,
+        "model": {
+          "type": "minecraft:model",
+          "model": "retroconsole:item/gamepad/stepped/cream"
+        }
+      },
+      {
+        "threshold": 13,
+        "model": {
+          "type": "minecraft:model",
+          "model": "retroconsole:item/gamepad/stepped/graphite"
+        }
+      },
+      {
+        "threshold": 14,
+        "model": {
+          "type": "minecraft:model",
+          "model": "retroconsole:item/gamepad/stepped/lavender"
+        }
+      },
+      {
+        "threshold": 15,
+        "model": {
+          "type": "minecraft:model",
+          "model": "retroconsole:item/gamepad/short_grip/cream"
+        }
+      },
+      {
+        "threshold": 16,
+        "model": {
+          "type": "minecraft:model",
+          "model": "retroconsole:item/gamepad/short_grip/graphite"
+        }
+      },
+      {
+        "threshold": 17,
+        "model": {
+          "type": "minecraft:model",
+          "model": "retroconsole:item/gamepad/short_grip/lavender"
+        }
       }
     ]
   }

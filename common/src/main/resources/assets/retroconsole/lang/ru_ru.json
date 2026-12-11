@@ -310,5 +310,9 @@
   "retroconsole.modern.help.close": "Esc / клик · закрыть",
   "retroconsole.modern.preview": "Последний кадр",
   "retroconsole.modern.no_preview": "Кадра пока нет",
-  "retroconsole.play.capture_compact": "Delete · освободить ввод"
+  "retroconsole.play.capture_compact": "Delete · освободить ввод",
+  "retroconsole.pad.design.short_grip": "С короткими рукоятками",
+  "retroconsole.pad.design.stepped": "Ступенчатый",
+  "retroconsole.pad.design.two_button": "Двухкнопочный",
+  "retroconsole.screen.design.cabinet": "Корпус ЭЛТ"
 }

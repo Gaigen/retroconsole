@@ -1,0 +1,6 @@
+{
+  "parent": "retroconsole:item/gamepad/stepped/geometry",
+  "textures": {
+    "atlas": "retroconsole:item/gamepad/stepped/lavender"
+  }
+}

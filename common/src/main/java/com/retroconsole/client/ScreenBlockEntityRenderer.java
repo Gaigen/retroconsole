@@ -128,9 +128,13 @@ public class ScreenBlockEntityRenderer
             collector.submitCustomGeometry(ps, RenderTypes.entityCutout(ChassisPalette.PLAIN),
                     (pose, vc) -> {
                         for (ScreenShell.Box box : boxes) {
-                            boolean shell = box.mat() == ScreenShell.Mat.BODY;
-                            box(vc, pose, box, shell ? body : ChassisPalette.channels(box.mat().rgb()),
-                                    light);
+                            float[] tint = switch (box.mat()) {
+                                case BODY -> body;
+                                case PLASTIC -> state.tone == RetroTone.CREAM
+                                        ? ChassisPalette.channels(box.mat().rgb()) : body;
+                                default -> ChassisPalette.channels(box.mat().rgb());
+                            };
+                            box(vc, pose, box, tint, light);
                         }
                     });
         }

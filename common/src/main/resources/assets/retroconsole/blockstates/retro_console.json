@@ -674,6 +674,1311 @@
     "facing=west,style=fullblock,state=running,tone=lavender": {
       "model": "retroconsole:block/console/fullblock/running_lavender",
       "y": 270
+    },
+    "facing=north,style=disc_top,state=off,tone=cream": {
+      "model": "retroconsole:block/console/disc_top/off"
+    },
+    "facing=north,style=disc_top,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/disc_top/off_graphite"
+    },
+    "facing=north,style=disc_top,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/disc_top/off_lavender"
+    },
+    "facing=north,style=disc_top,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/disc_top/standby"
+    },
+    "facing=north,style=disc_top,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/disc_top/standby_graphite"
+    },
+    "facing=north,style=disc_top,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/disc_top/standby_lavender"
+    },
+    "facing=north,style=disc_top,state=running,tone=cream": {
+      "model": "retroconsole:block/console/disc_top/running"
+    },
+    "facing=north,style=disc_top,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/disc_top/running_graphite"
+    },
+    "facing=north,style=disc_top,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/disc_top/running_lavender"
+    },
+    "facing=south,style=disc_top,state=off,tone=cream": {
+      "model": "retroconsole:block/console/disc_top/off",
+      "y": 180
+    },
+    "facing=south,style=disc_top,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/disc_top/off_graphite",
+      "y": 180
+    },
+    "facing=south,style=disc_top,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/disc_top/off_lavender",
+      "y": 180
+    },
+    "facing=south,style=disc_top,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/disc_top/standby",
+      "y": 180
+    },
+    "facing=south,style=disc_top,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/disc_top/standby_graphite",
+      "y": 180
+    },
+    "facing=south,style=disc_top,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/disc_top/standby_lavender",
+      "y": 180
+    },
+    "facing=south,style=disc_top,state=running,tone=cream": {
+      "model": "retroconsole:block/console/disc_top/running",
+      "y": 180
+    },
+    "facing=south,style=disc_top,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/disc_top/running_graphite",
+      "y": 180
+    },
+    "facing=south,style=disc_top,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/disc_top/running_lavender",
+      "y": 180
+    },
+    "facing=east,style=disc_top,state=off,tone=cream": {
+      "model": "retroconsole:block/console/disc_top/off",
+      "y": 90
+    },
+    "facing=east,style=disc_top,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/disc_top/off_graphite",
+      "y": 90
+    },
+    "facing=east,style=disc_top,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/disc_top/off_lavender",
+      "y": 90
+    },
+    "facing=east,style=disc_top,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/disc_top/standby",
+      "y": 90
+    },
+    "facing=east,style=disc_top,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/disc_top/standby_graphite",
+      "y": 90
+    },
+    "facing=east,style=disc_top,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/disc_top/standby_lavender",
+      "y": 90
+    },
+    "facing=east,style=disc_top,state=running,tone=cream": {
+      "model": "retroconsole:block/console/disc_top/running",
+      "y": 90
+    },
+    "facing=east,style=disc_top,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/disc_top/running_graphite",
+      "y": 90
+    },
+    "facing=east,style=disc_top,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/disc_top/running_lavender",
+      "y": 90
+    },
+    "facing=west,style=disc_top,state=off,tone=cream": {
+      "model": "retroconsole:block/console/disc_top/off",
+      "y": 270
+    },
+    "facing=west,style=disc_top,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/disc_top/off_graphite",
+      "y": 270
+    },
+    "facing=west,style=disc_top,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/disc_top/off_lavender",
+      "y": 270
+    },
+    "facing=west,style=disc_top,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/disc_top/standby",
+      "y": 270
+    },
+    "facing=west,style=disc_top,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/disc_top/standby_graphite",
+      "y": 270
+    },
+    "facing=west,style=disc_top,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/disc_top/standby_lavender",
+      "y": 270
+    },
+    "facing=west,style=disc_top,state=running,tone=cream": {
+      "model": "retroconsole:block/console/disc_top/running",
+      "y": 270
+    },
+    "facing=west,style=disc_top,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/disc_top/running_graphite",
+      "y": 270
+    },
+    "facing=west,style=disc_top,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/disc_top/running_lavender",
+      "y": 270
+    },
+    "facing=north,style=disc_window,state=off,tone=cream": {
+      "model": "retroconsole:block/console/disc_window/off"
+    },
+    "facing=north,style=disc_window,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/disc_window/off_graphite"
+    },
+    "facing=north,style=disc_window,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/disc_window/off_lavender"
+    },
+    "facing=north,style=disc_window,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/disc_window/standby"
+    },
+    "facing=north,style=disc_window,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/disc_window/standby_graphite"
+    },
+    "facing=north,style=disc_window,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/disc_window/standby_lavender"
+    },
+    "facing=north,style=disc_window,state=running,tone=cream": {
+      "model": "retroconsole:block/console/disc_window/running"
+    },
+    "facing=north,style=disc_window,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/disc_window/running_graphite"
+    },
+    "facing=north,style=disc_window,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/disc_window/running_lavender"
+    },
+    "facing=south,style=disc_window,state=off,tone=cream": {
+      "model": "retroconsole:block/console/disc_window/off",
+      "y": 180
+    },
+    "facing=south,style=disc_window,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/disc_window/off_graphite",
+      "y": 180
+    },
+    "facing=south,style=disc_window,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/disc_window/off_lavender",
+      "y": 180
+    },
+    "facing=south,style=disc_window,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/disc_window/standby",
+      "y": 180
+    },
+    "facing=south,style=disc_window,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/disc_window/standby_graphite",
+      "y": 180
+    },
+    "facing=south,style=disc_window,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/disc_window/standby_lavender",
+      "y": 180
+    },
+    "facing=south,style=disc_window,state=running,tone=cream": {
+      "model": "retroconsole:block/console/disc_window/running",
+      "y": 180
+    },
+    "facing=south,style=disc_window,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/disc_window/running_graphite",
+      "y": 180
+    },
+    "facing=south,style=disc_window,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/disc_window/running_lavender",
+      "y": 180
+    },
+    "facing=east,style=disc_window,state=off,tone=cream": {
+      "model": "retroconsole:block/console/disc_window/off",
+      "y": 90
+    },
+    "facing=east,style=disc_window,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/disc_window/off_graphite",
+      "y": 90
+    },
+    "facing=east,style=disc_window,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/disc_window/off_lavender",
+      "y": 90
+    },
+    "facing=east,style=disc_window,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/disc_window/standby",
+      "y": 90
+    },
+    "facing=east,style=disc_window,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/disc_window/standby_graphite",
+      "y": 90
+    },
+    "facing=east,style=disc_window,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/disc_window/standby_lavender",
+      "y": 90
+    },
+    "facing=east,style=disc_window,state=running,tone=cream": {
+      "model": "retroconsole:block/console/disc_window/running",
+      "y": 90
+    },
+    "facing=east,style=disc_window,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/disc_window/running_graphite",
+      "y": 90
+    },
+    "facing=east,style=disc_window,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/disc_window/running_lavender",
+      "y": 90
+    },
+    "facing=west,style=disc_window,state=off,tone=cream": {
+      "model": "retroconsole:block/console/disc_window/off",
+      "y": 270
+    },
+    "facing=west,style=disc_window,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/disc_window/off_graphite",
+      "y": 270
+    },
+    "facing=west,style=disc_window,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/disc_window/off_lavender",
+      "y": 270
+    },
+    "facing=west,style=disc_window,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/disc_window/standby",
+      "y": 270
+    },
+    "facing=west,style=disc_window,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/disc_window/standby_graphite",
+      "y": 270
+    },
+    "facing=west,style=disc_window,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/disc_window/standby_lavender",
+      "y": 270
+    },
+    "facing=west,style=disc_window,state=running,tone=cream": {
+      "model": "retroconsole:block/console/disc_window/running",
+      "y": 270
+    },
+    "facing=west,style=disc_window,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/disc_window/running_graphite",
+      "y": 270
+    },
+    "facing=west,style=disc_window,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/disc_window/running_lavender",
+      "y": 270
+    },
+    "facing=north,style=disc_drawer,state=off,tone=cream": {
+      "model": "retroconsole:block/console/disc_drawer/off"
+    },
+    "facing=north,style=disc_drawer,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/disc_drawer/off_graphite"
+    },
+    "facing=north,style=disc_drawer,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/disc_drawer/off_lavender"
+    },
+    "facing=north,style=disc_drawer,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/disc_drawer/standby"
+    },
+    "facing=north,style=disc_drawer,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/disc_drawer/standby_graphite"
+    },
+    "facing=north,style=disc_drawer,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/disc_drawer/standby_lavender"
+    },
+    "facing=north,style=disc_drawer,state=running,tone=cream": {
+      "model": "retroconsole:block/console/disc_drawer/running"
+    },
+    "facing=north,style=disc_drawer,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/disc_drawer/running_graphite"
+    },
+    "facing=north,style=disc_drawer,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/disc_drawer/running_lavender"
+    },
+    "facing=south,style=disc_drawer,state=off,tone=cream": {
+      "model": "retroconsole:block/console/disc_drawer/off",
+      "y": 180
+    },
+    "facing=south,style=disc_drawer,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/disc_drawer/off_graphite",
+      "y": 180
+    },
+    "facing=south,style=disc_drawer,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/disc_drawer/off_lavender",
+      "y": 180
+    },
+    "facing=south,style=disc_drawer,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/disc_drawer/standby",
+      "y": 180
+    },
+    "facing=south,style=disc_drawer,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/disc_drawer/standby_graphite",
+      "y": 180
+    },
+    "facing=south,style=disc_drawer,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/disc_drawer/standby_lavender",
+      "y": 180
+    },
+    "facing=south,style=disc_drawer,state=running,tone=cream": {
+      "model": "retroconsole:block/console/disc_drawer/running",
+      "y": 180
+    },
+    "facing=south,style=disc_drawer,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/disc_drawer/running_graphite",
+      "y": 180
+    },
+    "facing=south,style=disc_drawer,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/disc_drawer/running_lavender",
+      "y": 180
+    },
+    "facing=east,style=disc_drawer,state=off,tone=cream": {
+      "model": "retroconsole:block/console/disc_drawer/off",
+      "y": 90
+    },
+    "facing=east,style=disc_drawer,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/disc_drawer/off_graphite",
+      "y": 90
+    },
+    "facing=east,style=disc_drawer,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/disc_drawer/off_lavender",
+      "y": 90
+    },
+    "facing=east,style=disc_drawer,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/disc_drawer/standby",
+      "y": 90
+    },
+    "facing=east,style=disc_drawer,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/disc_drawer/standby_graphite",
+      "y": 90
+    },
+    "facing=east,style=disc_drawer,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/disc_drawer/standby_lavender",
+      "y": 90
+    },
+    "facing=east,style=disc_drawer,state=running,tone=cream": {
+      "model": "retroconsole:block/console/disc_drawer/running",
+      "y": 90
+    },
+    "facing=east,style=disc_drawer,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/disc_drawer/running_graphite",
+      "y": 90
+    },
+    "facing=east,style=disc_drawer,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/disc_drawer/running_lavender",
+      "y": 90
+    },
+    "facing=west,style=disc_drawer,state=off,tone=cream": {
+      "model": "retroconsole:block/console/disc_drawer/off",
+      "y": 270
+    },
+    "facing=west,style=disc_drawer,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/disc_drawer/off_graphite",
+      "y": 270
+    },
+    "facing=west,style=disc_drawer,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/disc_drawer/off_lavender",
+      "y": 270
+    },
+    "facing=west,style=disc_drawer,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/disc_drawer/standby",
+      "y": 270
+    },
+    "facing=west,style=disc_drawer,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/disc_drawer/standby_graphite",
+      "y": 270
+    },
+    "facing=west,style=disc_drawer,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/disc_drawer/standby_lavender",
+      "y": 270
+    },
+    "facing=west,style=disc_drawer,state=running,tone=cream": {
+      "model": "retroconsole:block/console/disc_drawer/running",
+      "y": 270
+    },
+    "facing=west,style=disc_drawer,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/disc_drawer/running_graphite",
+      "y": 270
+    },
+    "facing=west,style=disc_drawer,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/disc_drawer/running_lavender",
+      "y": 270
+    },
+    "facing=north,style=cart_recess,state=off,tone=cream": {
+      "model": "retroconsole:block/console/cart_recess/off"
+    },
+    "facing=north,style=cart_recess,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/cart_recess/off_graphite"
+    },
+    "facing=north,style=cart_recess,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/cart_recess/off_lavender"
+    },
+    "facing=north,style=cart_recess,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/cart_recess/standby"
+    },
+    "facing=north,style=cart_recess,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/cart_recess/standby_graphite"
+    },
+    "facing=north,style=cart_recess,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/cart_recess/standby_lavender"
+    },
+    "facing=north,style=cart_recess,state=running,tone=cream": {
+      "model": "retroconsole:block/console/cart_recess/running"
+    },
+    "facing=north,style=cart_recess,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/cart_recess/running_graphite"
+    },
+    "facing=north,style=cart_recess,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/cart_recess/running_lavender"
+    },
+    "facing=south,style=cart_recess,state=off,tone=cream": {
+      "model": "retroconsole:block/console/cart_recess/off",
+      "y": 180
+    },
+    "facing=south,style=cart_recess,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/cart_recess/off_graphite",
+      "y": 180
+    },
+    "facing=south,style=cart_recess,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/cart_recess/off_lavender",
+      "y": 180
+    },
+    "facing=south,style=cart_recess,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/cart_recess/standby",
+      "y": 180
+    },
+    "facing=south,style=cart_recess,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/cart_recess/standby_graphite",
+      "y": 180
+    },
+    "facing=south,style=cart_recess,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/cart_recess/standby_lavender",
+      "y": 180
+    },
+    "facing=south,style=cart_recess,state=running,tone=cream": {
+      "model": "retroconsole:block/console/cart_recess/running",
+      "y": 180
+    },
+    "facing=south,style=cart_recess,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/cart_recess/running_graphite",
+      "y": 180
+    },
+    "facing=south,style=cart_recess,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/cart_recess/running_lavender",
+      "y": 180
+    },
+    "facing=east,style=cart_recess,state=off,tone=cream": {
+      "model": "retroconsole:block/console/cart_recess/off",
+      "y": 90
+    },
+    "facing=east,style=cart_recess,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/cart_recess/off_graphite",
+      "y": 90
+    },
+    "facing=east,style=cart_recess,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/cart_recess/off_lavender",
+      "y": 90
+    },
+    "facing=east,style=cart_recess,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/cart_recess/standby",
+      "y": 90
+    },
+    "facing=east,style=cart_recess,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/cart_recess/standby_graphite",
+      "y": 90
+    },
+    "facing=east,style=cart_recess,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/cart_recess/standby_lavender",
+      "y": 90
+    },
+    "facing=east,style=cart_recess,state=running,tone=cream": {
+      "model": "retroconsole:block/console/cart_recess/running",
+      "y": 90
+    },
+    "facing=east,style=cart_recess,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/cart_recess/running_graphite",
+      "y": 90
+    },
+    "facing=east,style=cart_recess,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/cart_recess/running_lavender",
+      "y": 90
+    },
+    "facing=west,style=cart_recess,state=off,tone=cream": {
+      "model": "retroconsole:block/console/cart_recess/off",
+      "y": 270
+    },
+    "facing=west,style=cart_recess,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/cart_recess/off_graphite",
+      "y": 270
+    },
+    "facing=west,style=cart_recess,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/cart_recess/off_lavender",
+      "y": 270
+    },
+    "facing=west,style=cart_recess,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/cart_recess/standby",
+      "y": 270
+    },
+    "facing=west,style=cart_recess,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/cart_recess/standby_graphite",
+      "y": 270
+    },
+    "facing=west,style=cart_recess,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/cart_recess/standby_lavender",
+      "y": 270
+    },
+    "facing=west,style=cart_recess,state=running,tone=cream": {
+      "model": "retroconsole:block/console/cart_recess/running",
+      "y": 270
+    },
+    "facing=west,style=cart_recess,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/cart_recess/running_graphite",
+      "y": 270
+    },
+    "facing=west,style=cart_recess,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/cart_recess/running_lavender",
+      "y": 270
+    },
+    "facing=north,style=cart_front,state=off,tone=cream": {
+      "model": "retroconsole:block/console/cart_front/off"
+    },
+    "facing=north,style=cart_front,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/cart_front/off_graphite"
+    },
+    "facing=north,style=cart_front,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/cart_front/off_lavender"
+    },
+    "facing=north,style=cart_front,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/cart_front/standby"
+    },
+    "facing=north,style=cart_front,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/cart_front/standby_graphite"
+    },
+    "facing=north,style=cart_front,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/cart_front/standby_lavender"
+    },
+    "facing=north,style=cart_front,state=running,tone=cream": {
+      "model": "retroconsole:block/console/cart_front/running"
+    },
+    "facing=north,style=cart_front,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/cart_front/running_graphite"
+    },
+    "facing=north,style=cart_front,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/cart_front/running_lavender"
+    },
+    "facing=south,style=cart_front,state=off,tone=cream": {
+      "model": "retroconsole:block/console/cart_front/off",
+      "y": 180
+    },
+    "facing=south,style=cart_front,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/cart_front/off_graphite",
+      "y": 180
+    },
+    "facing=south,style=cart_front,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/cart_front/off_lavender",
+      "y": 180
+    },
+    "facing=south,style=cart_front,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/cart_front/standby",
+      "y": 180
+    },
+    "facing=south,style=cart_front,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/cart_front/standby_graphite",
+      "y": 180
+    },
+    "facing=south,style=cart_front,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/cart_front/standby_lavender",
+      "y": 180
+    },
+    "facing=south,style=cart_front,state=running,tone=cream": {
+      "model": "retroconsole:block/console/cart_front/running",
+      "y": 180
+    },
+    "facing=south,style=cart_front,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/cart_front/running_graphite",
+      "y": 180
+    },
+    "facing=south,style=cart_front,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/cart_front/running_lavender",
+      "y": 180
+    },
+    "facing=east,style=cart_front,state=off,tone=cream": {
+      "model": "retroconsole:block/console/cart_front/off",
+      "y": 90
+    },
+    "facing=east,style=cart_front,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/cart_front/off_graphite",
+      "y": 90
+    },
+    "facing=east,style=cart_front,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/cart_front/off_lavender",
+      "y": 90
+    },
+    "facing=east,style=cart_front,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/cart_front/standby",
+      "y": 90
+    },
+    "facing=east,style=cart_front,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/cart_front/standby_graphite",
+      "y": 90
+    },
+    "facing=east,style=cart_front,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/cart_front/standby_lavender",
+      "y": 90
+    },
+    "facing=east,style=cart_front,state=running,tone=cream": {
+      "model": "retroconsole:block/console/cart_front/running",
+      "y": 90
+    },
+    "facing=east,style=cart_front,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/cart_front/running_graphite",
+      "y": 90
+    },
+    "facing=east,style=cart_front,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/cart_front/running_lavender",
+      "y": 90
+    },
+    "facing=west,style=cart_front,state=off,tone=cream": {
+      "model": "retroconsole:block/console/cart_front/off",
+      "y": 270
+    },
+    "facing=west,style=cart_front,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/cart_front/off_graphite",
+      "y": 270
+    },
+    "facing=west,style=cart_front,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/cart_front/off_lavender",
+      "y": 270
+    },
+    "facing=west,style=cart_front,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/cart_front/standby",
+      "y": 270
+    },
+    "facing=west,style=cart_front,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/cart_front/standby_graphite",
+      "y": 270
+    },
+    "facing=west,style=cart_front,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/cart_front/standby_lavender",
+      "y": 270
+    },
+    "facing=west,style=cart_front,state=running,tone=cream": {
+      "model": "retroconsole:block/console/cart_front/running",
+      "y": 270
+    },
+    "facing=west,style=cart_front,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/cart_front/running_graphite",
+      "y": 270
+    },
+    "facing=west,style=cart_front,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/cart_front/running_lavender",
+      "y": 270
+    },
+    "facing=north,style=cart_rails,state=off,tone=cream": {
+      "model": "retroconsole:block/console/cart_rails/off"
+    },
+    "facing=north,style=cart_rails,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/cart_rails/off_graphite"
+    },
+    "facing=north,style=cart_rails,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/cart_rails/off_lavender"
+    },
+    "facing=north,style=cart_rails,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/cart_rails/standby"
+    },
+    "facing=north,style=cart_rails,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/cart_rails/standby_graphite"
+    },
+    "facing=north,style=cart_rails,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/cart_rails/standby_lavender"
+    },
+    "facing=north,style=cart_rails,state=running,tone=cream": {
+      "model": "retroconsole:block/console/cart_rails/running"
+    },
+    "facing=north,style=cart_rails,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/cart_rails/running_graphite"
+    },
+    "facing=north,style=cart_rails,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/cart_rails/running_lavender"
+    },
+    "facing=south,style=cart_rails,state=off,tone=cream": {
+      "model": "retroconsole:block/console/cart_rails/off",
+      "y": 180
+    },
+    "facing=south,style=cart_rails,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/cart_rails/off_graphite",
+      "y": 180
+    },
+    "facing=south,style=cart_rails,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/cart_rails/off_lavender",
+      "y": 180
+    },
+    "facing=south,style=cart_rails,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/cart_rails/standby",
+      "y": 180
+    },
+    "facing=south,style=cart_rails,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/cart_rails/standby_graphite",
+      "y": 180
+    },
+    "facing=south,style=cart_rails,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/cart_rails/standby_lavender",
+      "y": 180
+    },
+    "facing=south,style=cart_rails,state=running,tone=cream": {
+      "model": "retroconsole:block/console/cart_rails/running",
+      "y": 180
+    },
+    "facing=south,style=cart_rails,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/cart_rails/running_graphite",
+      "y": 180
+    },
+    "facing=south,style=cart_rails,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/cart_rails/running_lavender",
+      "y": 180
+    },
+    "facing=east,style=cart_rails,state=off,tone=cream": {
+      "model": "retroconsole:block/console/cart_rails/off",
+      "y": 90
+    },
+    "facing=east,style=cart_rails,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/cart_rails/off_graphite",
+      "y": 90
+    },
+    "facing=east,style=cart_rails,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/cart_rails/off_lavender",
+      "y": 90
+    },
+    "facing=east,style=cart_rails,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/cart_rails/standby",
+      "y": 90
+    },
+    "facing=east,style=cart_rails,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/cart_rails/standby_graphite",
+      "y": 90
+    },
+    "facing=east,style=cart_rails,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/cart_rails/standby_lavender",
+      "y": 90
+    },
+    "facing=east,style=cart_rails,state=running,tone=cream": {
+      "model": "retroconsole:block/console/cart_rails/running",
+      "y": 90
+    },
+    "facing=east,style=cart_rails,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/cart_rails/running_graphite",
+      "y": 90
+    },
+    "facing=east,style=cart_rails,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/cart_rails/running_lavender",
+      "y": 90
+    },
+    "facing=west,style=cart_rails,state=off,tone=cream": {
+      "model": "retroconsole:block/console/cart_rails/off",
+      "y": 270
+    },
+    "facing=west,style=cart_rails,state=off,tone=graphite": {
+      "model": "retroconsole:block/console/cart_rails/off_graphite",
+      "y": 270
+    },
+    "facing=west,style=cart_rails,state=off,tone=lavender": {
+      "model": "retroconsole:block/console/cart_rails/off_lavender",
+      "y": 270
+    },
+    "facing=west,style=cart_rails,state=standby,tone=cream": {
+      "model": "retroconsole:block/console/cart_rails/standby",
+      "y": 270
+    },
+    "facing=west,style=cart_rails,state=standby,tone=graphite": {
+      "model": "retroconsole:block/console/cart_rails/standby_graphite",
+      "y": 270
+    },
+    "facing=west,style=cart_rails,state=standby,tone=lavender": {
+      "model": "retroconsole:block/console/cart_rails/standby_lavender",
+      "y": 270
+    },
+    "facing=west,style=cart_rails,state=running,tone=cream": {
+      "model": "retroconsole:block/console/cart_rails/running",
+      "y": 270
+    },
+    "facing=west,style=cart_rails,state=running,tone=graphite": {
+      "model": "retroconsole:block/console/cart_rails/running_graphite",
+      "y": 270
+    },
+    "facing=west,style=cart_rails,state=running,tone=lavender": {
+      "model": "retroconsole:block/console/cart_rails/running_lavender",
+      "y": 270
+    },
+    "facing=north,style=classic,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/classic/standby"
+    },
+    "facing=south,style=classic,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/classic/standby",
+      "y": 180
+    },
+    "facing=east,style=classic,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/classic/standby",
+      "y": 90
+    },
+    "facing=west,style=classic,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/classic/standby",
+      "y": 270
+    },
+    "facing=north,style=classic,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/classic/standby_graphite"
+    },
+    "facing=south,style=classic,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/classic/standby_graphite",
+      "y": 180
+    },
+    "facing=east,style=classic,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/classic/standby_graphite",
+      "y": 90
+    },
+    "facing=west,style=classic,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/classic/standby_graphite",
+      "y": 270
+    },
+    "facing=north,style=classic,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/classic/standby_lavender"
+    },
+    "facing=south,style=classic,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/classic/standby_lavender",
+      "y": 180
+    },
+    "facing=east,style=classic,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/classic/standby_lavender",
+      "y": 90
+    },
+    "facing=west,style=classic,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/classic/standby_lavender",
+      "y": 270
+    },
+    "facing=north,style=compact,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/compact/standby"
+    },
+    "facing=south,style=compact,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/compact/standby",
+      "y": 180
+    },
+    "facing=east,style=compact,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/compact/standby",
+      "y": 90
+    },
+    "facing=west,style=compact,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/compact/standby",
+      "y": 270
+    },
+    "facing=north,style=compact,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/compact/standby_graphite"
+    },
+    "facing=south,style=compact,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/compact/standby_graphite",
+      "y": 180
+    },
+    "facing=east,style=compact,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/compact/standby_graphite",
+      "y": 90
+    },
+    "facing=west,style=compact,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/compact/standby_graphite",
+      "y": 270
+    },
+    "facing=north,style=compact,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/compact/standby_lavender"
+    },
+    "facing=south,style=compact,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/compact/standby_lavender",
+      "y": 180
+    },
+    "facing=east,style=compact,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/compact/standby_lavender",
+      "y": 90
+    },
+    "facing=west,style=compact,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/compact/standby_lavender",
+      "y": 270
+    },
+    "facing=north,style=hifi,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/hifi/standby"
+    },
+    "facing=south,style=hifi,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/hifi/standby",
+      "y": 180
+    },
+    "facing=east,style=hifi,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/hifi/standby",
+      "y": 90
+    },
+    "facing=west,style=hifi,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/hifi/standby",
+      "y": 270
+    },
+    "facing=north,style=hifi,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/hifi/standby_graphite"
+    },
+    "facing=south,style=hifi,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/hifi/standby_graphite",
+      "y": 180
+    },
+    "facing=east,style=hifi,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/hifi/standby_graphite",
+      "y": 90
+    },
+    "facing=west,style=hifi,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/hifi/standby_graphite",
+      "y": 270
+    },
+    "facing=north,style=hifi,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/hifi/standby_lavender"
+    },
+    "facing=south,style=hifi,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/hifi/standby_lavender",
+      "y": 180
+    },
+    "facing=east,style=hifi,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/hifi/standby_lavender",
+      "y": 90
+    },
+    "facing=west,style=hifi,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/hifi/standby_lavender",
+      "y": 270
+    },
+    "facing=north,style=legacy,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/legacy/standby"
+    },
+    "facing=south,style=legacy,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/legacy/standby",
+      "y": 180
+    },
+    "facing=east,style=legacy,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/legacy/standby",
+      "y": 90
+    },
+    "facing=west,style=legacy,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/legacy/standby",
+      "y": 270
+    },
+    "facing=north,style=legacy,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/legacy/standby_graphite"
+    },
+    "facing=south,style=legacy,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/legacy/standby_graphite",
+      "y": 180
+    },
+    "facing=east,style=legacy,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/legacy/standby_graphite",
+      "y": 90
+    },
+    "facing=west,style=legacy,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/legacy/standby_graphite",
+      "y": 270
+    },
+    "facing=north,style=legacy,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/legacy/standby_lavender"
+    },
+    "facing=south,style=legacy,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/legacy/standby_lavender",
+      "y": 180
+    },
+    "facing=east,style=legacy,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/legacy/standby_lavender",
+      "y": 90
+    },
+    "facing=west,style=legacy,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/legacy/standby_lavender",
+      "y": 270
+    },
+    "facing=north,style=fullblock,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/fullblock/standby"
+    },
+    "facing=south,style=fullblock,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/fullblock/standby",
+      "y": 180
+    },
+    "facing=east,style=fullblock,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/fullblock/standby",
+      "y": 90
+    },
+    "facing=west,style=fullblock,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/fullblock/standby",
+      "y": 270
+    },
+    "facing=north,style=fullblock,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/fullblock/standby_graphite"
+    },
+    "facing=south,style=fullblock,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/fullblock/standby_graphite",
+      "y": 180
+    },
+    "facing=east,style=fullblock,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/fullblock/standby_graphite",
+      "y": 90
+    },
+    "facing=west,style=fullblock,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/fullblock/standby_graphite",
+      "y": 270
+    },
+    "facing=north,style=fullblock,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/fullblock/standby_lavender"
+    },
+    "facing=south,style=fullblock,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/fullblock/standby_lavender",
+      "y": 180
+    },
+    "facing=east,style=fullblock,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/fullblock/standby_lavender",
+      "y": 90
+    },
+    "facing=west,style=fullblock,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/fullblock/standby_lavender",
+      "y": 270
+    },
+    "facing=north,style=disc_top,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/disc_top/loading"
+    },
+    "facing=north,style=disc_top,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/disc_top/loading_graphite"
+    },
+    "facing=north,style=disc_top,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/disc_top/loading_lavender"
+    },
+    "facing=south,style=disc_top,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/disc_top/loading",
+      "y": 180
+    },
+    "facing=south,style=disc_top,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/disc_top/loading_graphite",
+      "y": 180
+    },
+    "facing=south,style=disc_top,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/disc_top/loading_lavender",
+      "y": 180
+    },
+    "facing=east,style=disc_top,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/disc_top/loading",
+      "y": 90
+    },
+    "facing=east,style=disc_top,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/disc_top/loading_graphite",
+      "y": 90
+    },
+    "facing=east,style=disc_top,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/disc_top/loading_lavender",
+      "y": 90
+    },
+    "facing=west,style=disc_top,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/disc_top/loading",
+      "y": 270
+    },
+    "facing=west,style=disc_top,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/disc_top/loading_graphite",
+      "y": 270
+    },
+    "facing=west,style=disc_top,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/disc_top/loading_lavender",
+      "y": 270
+    },
+    "facing=north,style=disc_window,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/disc_window/loading"
+    },
+    "facing=north,style=disc_window,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/disc_window/loading_graphite"
+    },
+    "facing=north,style=disc_window,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/disc_window/loading_lavender"
+    },
+    "facing=south,style=disc_window,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/disc_window/loading",
+      "y": 180
+    },
+    "facing=south,style=disc_window,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/disc_window/loading_graphite",
+      "y": 180
+    },
+    "facing=south,style=disc_window,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/disc_window/loading_lavender",
+      "y": 180
+    },
+    "facing=east,style=disc_window,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/disc_window/loading",
+      "y": 90
+    },
+    "facing=east,style=disc_window,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/disc_window/loading_graphite",
+      "y": 90
+    },
+    "facing=east,style=disc_window,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/disc_window/loading_lavender",
+      "y": 90
+    },
+    "facing=west,style=disc_window,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/disc_window/loading",
+      "y": 270
+    },
+    "facing=west,style=disc_window,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/disc_window/loading_graphite",
+      "y": 270
+    },
+    "facing=west,style=disc_window,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/disc_window/loading_lavender",
+      "y": 270
+    },
+    "facing=north,style=disc_drawer,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/disc_drawer/loading"
+    },
+    "facing=north,style=disc_drawer,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/disc_drawer/loading_graphite"
+    },
+    "facing=north,style=disc_drawer,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/disc_drawer/loading_lavender"
+    },
+    "facing=south,style=disc_drawer,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/disc_drawer/loading",
+      "y": 180
+    },
+    "facing=south,style=disc_drawer,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/disc_drawer/loading_graphite",
+      "y": 180
+    },
+    "facing=south,style=disc_drawer,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/disc_drawer/loading_lavender",
+      "y": 180
+    },
+    "facing=east,style=disc_drawer,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/disc_drawer/loading",
+      "y": 90
+    },
+    "facing=east,style=disc_drawer,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/disc_drawer/loading_graphite",
+      "y": 90
+    },
+    "facing=east,style=disc_drawer,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/disc_drawer/loading_lavender",
+      "y": 90
+    },
+    "facing=west,style=disc_drawer,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/disc_drawer/loading",
+      "y": 270
+    },
+    "facing=west,style=disc_drawer,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/disc_drawer/loading_graphite",
+      "y": 270
+    },
+    "facing=west,style=disc_drawer,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/disc_drawer/loading_lavender",
+      "y": 270
+    },
+    "facing=north,style=cart_recess,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/cart_recess/loading"
+    },
+    "facing=north,style=cart_recess,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/cart_recess/loading_graphite"
+    },
+    "facing=north,style=cart_recess,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/cart_recess/loading_lavender"
+    },
+    "facing=south,style=cart_recess,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/cart_recess/loading",
+      "y": 180
+    },
+    "facing=south,style=cart_recess,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/cart_recess/loading_graphite",
+      "y": 180
+    },
+    "facing=south,style=cart_recess,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/cart_recess/loading_lavender",
+      "y": 180
+    },
+    "facing=east,style=cart_recess,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/cart_recess/loading",
+      "y": 90
+    },
+    "facing=east,style=cart_recess,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/cart_recess/loading_graphite",
+      "y": 90
+    },
+    "facing=east,style=cart_recess,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/cart_recess/loading_lavender",
+      "y": 90
+    },
+    "facing=west,style=cart_recess,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/cart_recess/loading",
+      "y": 270
+    },
+    "facing=west,style=cart_recess,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/cart_recess/loading_graphite",
+      "y": 270
+    },
+    "facing=west,style=cart_recess,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/cart_recess/loading_lavender",
+      "y": 270
+    },
+    "facing=north,style=cart_front,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/cart_front/loading"
+    },
+    "facing=north,style=cart_front,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/cart_front/loading_graphite"
+    },
+    "facing=north,style=cart_front,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/cart_front/loading_lavender"
+    },
+    "facing=south,style=cart_front,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/cart_front/loading",
+      "y": 180
+    },
+    "facing=south,style=cart_front,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/cart_front/loading_graphite",
+      "y": 180
+    },
+    "facing=south,style=cart_front,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/cart_front/loading_lavender",
+      "y": 180
+    },
+    "facing=east,style=cart_front,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/cart_front/loading",
+      "y": 90
+    },
+    "facing=east,style=cart_front,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/cart_front/loading_graphite",
+      "y": 90
+    },
+    "facing=east,style=cart_front,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/cart_front/loading_lavender",
+      "y": 90
+    },
+    "facing=west,style=cart_front,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/cart_front/loading",
+      "y": 270
+    },
+    "facing=west,style=cart_front,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/cart_front/loading_graphite",
+      "y": 270
+    },
+    "facing=west,style=cart_front,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/cart_front/loading_lavender",
+      "y": 270
+    },
+    "facing=north,style=cart_rails,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/cart_rails/loading"
+    },
+    "facing=north,style=cart_rails,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/cart_rails/loading_graphite"
+    },
+    "facing=north,style=cart_rails,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/cart_rails/loading_lavender"
+    },
+    "facing=south,style=cart_rails,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/cart_rails/loading",
+      "y": 180
+    },
+    "facing=south,style=cart_rails,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/cart_rails/loading_graphite",
+      "y": 180
+    },
+    "facing=south,style=cart_rails,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/cart_rails/loading_lavender",
+      "y": 180
+    },
+    "facing=east,style=cart_rails,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/cart_rails/loading",
+      "y": 90
+    },
+    "facing=east,style=cart_rails,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/cart_rails/loading_graphite",
+      "y": 90
+    },
+    "facing=east,style=cart_rails,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/cart_rails/loading_lavender",
+      "y": 90
+    },
+    "facing=west,style=cart_rails,state=loading,tone=cream": {
+      "model": "retroconsole:block/console/cart_rails/loading",
+      "y": 270
+    },
+    "facing=west,style=cart_rails,state=loading,tone=graphite": {
+      "model": "retroconsole:block/console/cart_rails/loading_graphite",
+      "y": 270
+    },
+    "facing=west,style=cart_rails,state=loading,tone=lavender": {
+      "model": "retroconsole:block/console/cart_rails/loading_lavender",
+      "y": 270
     }
   }
 }

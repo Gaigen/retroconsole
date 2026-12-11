@@ -166,6 +166,10 @@ public class RetroConsoleBlock extends BaseEntityBlock {
             // Sneak-use cycles the cosmetic chassis without opening the screen.
             if (!level.isClientSide()) {
                 level.setBlock(pos, state.setValue(STYLE, state.getValue(STYLE).next()), Block.UPDATE_ALL);
+                if (level.getBlockEntity(pos) instanceof RetroConsoleBlockEntity console) {
+                    console.showLoadingPose();
+                    updateVisualState(console);
+                }
             }
             return InteractionResult.SUCCESS;
         }

@@ -2,26 +2,313 @@
   "model": {
     "type": "minecraft:select",
     "property": "minecraft:block_state",
-    "block_state_property": "tone",
+    "block_state_property": "style",
     "cases": [
       {
-        "when": "graphite",
+        "when": "classic",
         "model": {
-          "type": "minecraft:model",
-          "model": "retroconsole:block/console/fullblock/standby_graphite"
+          "type": "minecraft:select",
+          "property": "minecraft:block_state",
+          "block_state_property": "tone",
+          "cases": [
+            {
+              "when": "graphite",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/classic/standby_graphite"
+              }
+            },
+            {
+              "when": "lavender",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/classic/standby_lavender"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "retroconsole:block/console/classic/standby"
+          }
         }
       },
       {
-        "when": "lavender",
+        "when": "compact",
         "model": {
-          "type": "minecraft:model",
-          "model": "retroconsole:block/console/fullblock/standby_lavender"
+          "type": "minecraft:select",
+          "property": "minecraft:block_state",
+          "block_state_property": "tone",
+          "cases": [
+            {
+              "when": "graphite",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/compact/standby_graphite"
+              }
+            },
+            {
+              "when": "lavender",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/compact/standby_lavender"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "retroconsole:block/console/compact/standby"
+          }
+        }
+      },
+      {
+        "when": "hifi",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:block_state",
+          "block_state_property": "tone",
+          "cases": [
+            {
+              "when": "graphite",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/hifi/standby_graphite"
+              }
+            },
+            {
+              "when": "lavender",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/hifi/standby_lavender"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "retroconsole:block/console/hifi/standby"
+          }
+        }
+      },
+      {
+        "when": "legacy",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:block_state",
+          "block_state_property": "tone",
+          "cases": [
+            {
+              "when": "graphite",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/legacy/standby_graphite"
+              }
+            },
+            {
+              "when": "lavender",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/legacy/standby_lavender"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "retroconsole:block/console/legacy/standby"
+          }
+        }
+      },
+      {
+        "when": "disc_top",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:block_state",
+          "block_state_property": "tone",
+          "cases": [
+            {
+              "when": "graphite",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/disc_top/standby_graphite"
+              }
+            },
+            {
+              "when": "lavender",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/disc_top/standby_lavender"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "retroconsole:block/console/disc_top/standby"
+          }
+        }
+      },
+      {
+        "when": "disc_window",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:block_state",
+          "block_state_property": "tone",
+          "cases": [
+            {
+              "when": "graphite",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/disc_window/standby_graphite"
+              }
+            },
+            {
+              "when": "lavender",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/disc_window/standby_lavender"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "retroconsole:block/console/disc_window/standby"
+          }
+        }
+      },
+      {
+        "when": "disc_drawer",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:block_state",
+          "block_state_property": "tone",
+          "cases": [
+            {
+              "when": "graphite",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/disc_drawer/standby_graphite"
+              }
+            },
+            {
+              "when": "lavender",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/disc_drawer/standby_lavender"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "retroconsole:block/console/disc_drawer/standby"
+          }
+        }
+      },
+      {
+        "when": "cart_recess",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:block_state",
+          "block_state_property": "tone",
+          "cases": [
+            {
+              "when": "graphite",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/cart_recess/standby_graphite"
+              }
+            },
+            {
+              "when": "lavender",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/cart_recess/standby_lavender"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "retroconsole:block/console/cart_recess/standby"
+          }
+        }
+      },
+      {
+        "when": "cart_front",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:block_state",
+          "block_state_property": "tone",
+          "cases": [
+            {
+              "when": "graphite",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/cart_front/standby_graphite"
+              }
+            },
+            {
+              "when": "lavender",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/cart_front/standby_lavender"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "retroconsole:block/console/cart_front/standby"
+          }
+        }
+      },
+      {
+        "when": "cart_rails",
+        "model": {
+          "type": "minecraft:select",
+          "property": "minecraft:block_state",
+          "block_state_property": "tone",
+          "cases": [
+            {
+              "when": "graphite",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/cart_rails/standby_graphite"
+              }
+            },
+            {
+              "when": "lavender",
+              "model": {
+                "type": "minecraft:model",
+                "model": "retroconsole:block/console/cart_rails/standby_lavender"
+              }
+            }
+          ],
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "retroconsole:block/console/cart_rails/standby"
+          }
         }
       }
     ],
     "fallback": {
-      "type": "minecraft:model",
-      "model": "retroconsole:item/retro_console"
+      "type": "minecraft:select",
+      "property": "minecraft:block_state",
+      "block_state_property": "tone",
+      "cases": [
+        {
+          "when": "graphite",
+          "model": {
+            "type": "minecraft:model",
+            "model": "retroconsole:block/console/fullblock/standby_graphite"
+          }
+        },
+        {
+          "when": "lavender",
+          "model": {
+            "type": "minecraft:model",
+            "model": "retroconsole:block/console/fullblock/standby_lavender"
+          }
+        }
+      ],
+      "fallback": {
+        "type": "minecraft:model",
+        "model": "retroconsole:block/console/fullblock/standby"
+      }
     }
   }
 }
