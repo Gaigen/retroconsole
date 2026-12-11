@@ -1,6 +1,7 @@
 package com.retroconsole.block;
 
 import com.retroconsole.bridge.LibretroCore;
+import com.retroconsole.platform.RetroConsolePaths;
 import com.retroconsole.reg.ModBlockEntities;
 import com.retroconsole.server.ServerConsoles;
 import net.minecraft.core.BlockPos;
@@ -28,6 +29,7 @@ public class RetroConsoleBlockEntity extends BlockEntity {
     private String romId = "";
     private String coreName = "";
     private UUID ownerId;
+    private ConsoleAccess access = ConsoleAccess.OPEN;
     private static final long LOADING_POSE_TICKS = 60;
 
     private boolean pendingLoadAuto;
@@ -115,8 +117,28 @@ public class RetroConsoleBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    public ConsoleAccess access() {
+        return access;
+    }
+
+    public void setAccess(ConsoleAccess access) {
+        if (!(level instanceof ServerLevel) || this.access.equals(access)) return;
+        this.access = access;
+        setChanged();
+        if (!romId.isEmpty() && !isLaunchAllowed(coreName, romId)) {
+            powerOff();
+        } else {
+            syncBlockEntityToClients();
+        }
+    }
+
+    public boolean isLaunchAllowed(String coreName, String romId) {
+        return access.allowsCore(coreName) && RetroConsolePaths.matchesAccess(access, romId);
+    }
+
     public void selectGame(String coreName, String romId, UUID ownerId, boolean loadAuto) {
         if (level == null || level.isClientSide()) return;
+        if (!romId.isEmpty() && !isLaunchAllowed(coreName, romId)) return;
         this.ownerId = ownerId;
         this.coreName = coreName;
         this.pendingLoadAuto = loadAuto;
@@ -168,7 +190,8 @@ public class RetroConsoleBlockEntity extends BlockEntity {
     }
 
     private void startEmulator() {
-        if (level instanceof ServerLevel && !coreName.isEmpty() && !romId.isEmpty()) {
+        if (level instanceof ServerLevel && !coreName.isEmpty() && !romId.isEmpty()
+                && isLaunchAllowed(coreName, romId)) {
             UUID id = getOrAssignConsoleId();
             showLoadingPose();
             ServerConsoles.startEmulator(id, worldPosition, coreName, romId, ownerId, pendingLoadAuto);
@@ -220,6 +243,7 @@ public class RetroConsoleBlockEntity extends BlockEntity {
         }
         output.putString("RomId", romId);
         output.putString("CoreName", coreName);
+        access.save(output);
         if (ownerId != null) {
             output.store("OwnerId", UUIDUtil.CODEC, ownerId);
         }
@@ -231,6 +255,7 @@ public class RetroConsoleBlockEntity extends BlockEntity {
         consoleId = input.read("ConsoleId", UUIDUtil.CODEC).orElse(null);
         romId = input.getStringOr("RomId", "");
         coreName = input.getStringOr("CoreName", "");
+        access = ConsoleAccess.load(input);
         ownerId = input.read("OwnerId", UUIDUtil.CODEC).orElse(null);
         if (level == null || level.isClientSide()) {
             loadingPoseUntil = input.getLongOr("LoadingPoseUntil", 0);

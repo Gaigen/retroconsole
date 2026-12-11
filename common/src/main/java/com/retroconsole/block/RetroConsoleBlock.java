@@ -186,7 +186,7 @@ public class RetroConsoleBlock extends BaseEntityBlock {
                 && !ServerConsoles.hasEmulator(console.getConsoleId())
                 // A boot in flight has no Entry yet — do not restart it on every click.
                 && !ServerConsoles.isBooting(console.getConsoleId())) {
-            if (!console.getCoreName().isEmpty()) {
+            if (!console.getCoreName().isEmpty() && console.isLaunchAllowed(console.getCoreName(), romId)) {
                 UUID owner = console.getOwnerId() != null ? console.getOwnerId() : serverPlayer.getUUID();
                 console.selectGame(console.getCoreName(), romId, owner, true);
             } else {

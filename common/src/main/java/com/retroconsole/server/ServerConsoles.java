@@ -119,6 +119,12 @@ public class ServerConsoles {
         }
     }
 
+    public static Path findInstalledCore(String name) {
+        if (coreManager == null) init();
+        var core = coreManager.findCore(name);
+        return core == null ? null : core.path();
+    }
+
     public static void startEmulator(UUID consoleId, BlockPos pos, String coreName, String romId, UUID ownerId) {
         startEmulator(consoleId, pos, coreName, romId, ownerId, false);
     }

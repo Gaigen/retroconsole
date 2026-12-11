@@ -5,6 +5,7 @@ import com.retroconsole.network.RetroArtPacket;
 import com.retroconsole.network.RetroAudioPayload;
 import com.retroconsole.network.RetroAudioSettingsPacket;
 import com.retroconsole.network.RetroCoopPacket;
+import com.retroconsole.network.RetroConsoleAccessPacket;
 import com.retroconsole.network.RetroCoreSelectPacket;
 import com.retroconsole.network.RetroFramePacket;
 import com.retroconsole.network.RetroInputPacket;
@@ -69,6 +70,8 @@ public final class RetroPayloads {
             NetPayload.of("analog", RetroAnalogPacket.STREAM_CODEC);
     public static final NetPayload<RetroViewPacket> VIEW =
             NetPayload.of("view", RetroViewPacket.STREAM_CODEC);
+    public static final NetPayload<RetroConsoleAccessPacket> CONSOLE_ACCESS =
+            NetPayload.of("console_access", RetroConsoleAccessPacket.STREAM_CODEC);
     public static final NetPayload<RetroCoreSelectPacket> CORE_SELECT =
             NetPayload.of("core_select", RetroCoreSelectPacket.STREAM_CODEC);
     public static final NetPayload<RetroSaveStatePacket> SAVE_STATE =
@@ -86,7 +89,7 @@ public final class RetroPayloads {
             FRAME, AUDIO, STOP_CONSOLE, OPEN_SCREEN, LIBRARY, ART);
 
     public static final List<NetPayload<?>> SERVER_BOUND = List.<NetPayload<?>>of(
-            POINTER, KEY, MOUSE, INPUT, ANALOG, VIEW, CORE_SELECT, SAVE_STATE,
+            POINTER, KEY, MOUSE, INPUT, ANALOG, VIEW, CORE_SELECT, CONSOLE_ACCESS, SAVE_STATE,
             POWER_OFF, LIBRARY_REQUEST, COOP, AUDIO_SETTINGS);
 
     public static final List<NetPayload<?>> ALL = all();
@@ -109,6 +112,7 @@ public final class RetroPayloads {
         server(ANALOG, ServerPayloadHandlers::handleAnalog);
         server(VIEW, ServerPayloadHandlers::handleView);
         server(CORE_SELECT, ServerPayloadHandlers::handleCoreSelect);
+        server(CONSOLE_ACCESS, ServerPayloadHandlers::handleConsoleAccess);
         server(SAVE_STATE, ServerPayloadHandlers::handleSaveState);
         server(POWER_OFF, ServerPayloadHandlers::handlePowerOff);
         server(LIBRARY_REQUEST, ServerPayloadHandlers::handleLibraryRequest);

@@ -1,5 +1,6 @@
 package com.retroconsole.network;
 
+import com.retroconsole.block.ConsoleAccess;
 import com.retroconsole.block.RetroConsoleBlockEntity;
 import com.retroconsole.config.RetroSettings;
 import com.retroconsole.library.ArtFiles;
@@ -11,6 +12,8 @@ import com.retroconsole.platform.RetroConsolePaths;
 import com.retroconsole.server.ServerConsoles;
 import com.retroconsole.server.ServerPlayStats;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.HashSet;
@@ -82,13 +85,35 @@ public final class ServerPayloadHandlers {
 
     public static void handleCoreSelect(RetroCoreSelectPacket pkt, NetContext ctx) {
         ctx.enqueue(() -> {
-            CONTROL_LOG.info("[control] launch received player={} pos={} core={} rom={} loadAuto={}", ctx.player().getUUID(), pkt.pos(), pkt.coreName(), pkt.romId(), pkt.loadAuto());
             if (!(ctx.player() instanceof ServerPlayer player)) return;
-            if (!isNear(player, pkt.pos(), controlDistanceSq())) return;
-            if (player.level().getBlockEntity(pkt.pos())
-                    instanceof RetroConsoleBlockEntity console) {
-                console.selectGame(pkt.coreName(), pkt.romId(), player.getUUID(), pkt.loadAuto());
+            CONTROL_LOG.info("[control] launch received player={} pos={} core={} rom={} loadAuto={}", ctx.player().getUUID(), pkt.pos(), pkt.coreName(), pkt.romId(), pkt.loadAuto());
+            var console = nearbyConsole(player, pkt.pos());
+            if (console == null) return;
+            if (!pkt.romId().isEmpty() && !console.isLaunchAllowed(pkt.coreName(), pkt.romId())) {
+                player.sendOverlayMessage(Component.translatable("retroconsole.access.denied"));
+                return;
             }
+            console.selectGame(pkt.coreName(), pkt.romId(), player.getUUID(), pkt.loadAuto());
+        });
+    }
+
+    public static void handleConsoleAccess(RetroConsoleAccessPacket pkt, NetContext ctx) {
+        ctx.enqueue(() -> {
+            if (!(ctx.player() instanceof ServerPlayer player)) return;
+            if (!player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)
+                    && !player.level().getServer().isSingleplayerOwner(player.nameAndId())) return;
+
+            var console = nearbyConsole(player, pkt.pos());
+            if (console == null || !pkt.consoleId().equals(console.getConsoleId())) return;
+            var access = ConsoleAccess.parse(pkt.folder(), pkt.rom(), pkt.core()).orElse(null);
+            if (access == null || !RetroConsolePaths.isCatalogFolder(access.folder())
+                    || !access.rom().isEmpty() && !RetroConsolePaths.matchesAccess(access, access.rom())
+                    || !access.core().isEmpty() && ServerConsoles.findInstalledCore(access.core()) == null) {
+                player.sendOverlayMessage(Component.translatable("retroconsole.access.invalid"));
+                return;
+            }
+            console.setAccess(access);
+            player.sendOverlayMessage(Component.translatable("retroconsole.access.saved"));
         });
     }
 
@@ -115,13 +140,19 @@ public final class ServerPayloadHandlers {
     public static void handleLibraryRequest(RetroLibraryRequestPacket pkt, NetContext ctx) {
         ctx.enqueue(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
-            if (!isNear(player, pkt.consolePos(), controlDistanceSq())) return;
-            if (!(player.level().getBlockEntity(pkt.consolePos())
-                    instanceof RetroConsoleBlockEntity)) return;
+            var console = nearbyConsole(player, pkt.consolePos());
+            if (console == null) return;
             RomLibrary lib = new RomLibrary();
             lib.scan();
+            var access = console.access();
+            lib.cores.removeIf(core -> !access.allowsCore(core.id()));
+            lib.roms.removeIf(rom -> !RetroConsolePaths.matchesAccess(access, rom.id()));
             ArtFiles.ensureForSystems(RetroConsolePaths.artDir(), GameSystem.all());
-            var stats = ServerPlayStats.exportFor(player.getUUID());
+            Set<String> catalogIds = new HashSet<>();
+            lib.roms.forEach(rom -> catalogIds.add(rom.id()));
+            var stats = ServerPlayStats.exportFor(player.getUUID()).stream()
+                    .filter(stat -> !access.restricted() || catalogIds.contains(stat.romId()))
+                    .toList();
             RetroLibraryPacket library = RetroLibraryPacket.from(pkt.consolePos(), lib, stats);
             NetAccess.sendToPlayer(player, RetroPayloads.LIBRARY, library);
 
@@ -160,6 +191,11 @@ public final class ServerPayloadHandlers {
     /** Muted players stop receiving PCM entirely (saves ~176 KB/s per console). */
     public static void handleAudioSettings(RetroAudioSettingsPacket pkt, NetContext ctx) {
         ctx.enqueue(() -> ServerConsoles.setAudioMuted(ctx.player().getUUID(), pkt.muted()));
+    }
+
+    private static RetroConsoleBlockEntity nearbyConsole(ServerPlayer player, BlockPos pos) {
+        if (!isNear(player, pos, controlDistanceSq()) || !player.level().isLoaded(pos)) return null;
+        return player.level().getBlockEntity(pos) instanceof RetroConsoleBlockEntity console ? console : null;
     }
 
     private static boolean isNear(ServerPlayer player, BlockPos pos, double distSq) {

@@ -6,6 +6,7 @@ import com.retroconsole.platform.NeoPayload;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 /**
  * NeoForge client-side facade wiring. Runs from {@link ClientLifecycle} on
@@ -16,6 +17,10 @@ public final class NeoForgeClientPlatform {
     private NeoForgeClientPlatform() {}
 
     public static void init() {
+        NetAccess.setServerCapabilities(definition -> {
+            var connection = Minecraft.getInstance().getConnection();
+            return connection != null && NetworkRegistry.hasChannel(connection, NeoPayload.type(definition).id());
+        });
         NetAccess.setServerSender((definition, value) -> {
             var connection = Minecraft.getInstance().getConnection();
             if (connection != null) {

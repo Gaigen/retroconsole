@@ -3,6 +3,8 @@ package com.retroconsole.network;
 import com.retroconsole.network.payload.NetPayload;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.function.Predicate;
+
 /**
  * Loader-agnostic network send access.
  * NeoForge: PacketDistributor. Fabric: ServerPlayNetworking / ClientPlayNetworking.
@@ -15,7 +17,16 @@ public final class NetAccess {
     private NetAccess() {}
 
     private static Sender playerSender = (player, definition, value) -> { };
+    private static Predicate<NetPayload<?>> serverCanReceive = definition -> false;
     private static ServerSender serverSender = (definition, value) -> { };
+
+    public static boolean canSendToServer(NetPayload<?> definition) {
+        return serverCanReceive.test(definition);
+    }
+
+    public static void setServerCapabilities(Predicate<NetPayload<?>> canReceive) {
+        serverCanReceive = canReceive;
+    }
 
     /** Send a payload to the server from the client. */
     public static <T> void sendToServer(NetPayload<T> definition, T value) {

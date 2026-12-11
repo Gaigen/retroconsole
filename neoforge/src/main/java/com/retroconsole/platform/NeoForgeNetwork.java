@@ -35,7 +35,7 @@ public final class NeoForgeNetwork {
             registerToClient(registrar, definition);
         }
         for (NetPayload<?> definition : RetroPayloads.SERVER_BOUND) {
-            registerToServer(registrar, definition);
+            registerToServer(definition == RetroPayloads.CONSOLE_ACCESS ? registrar.optional() : registrar, definition);
         }
 
         LOGGER.info("RetroConsole payloads: {} registered (neoforge)", RetroPayloads.ALL.size());
