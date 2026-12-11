@@ -25,7 +25,8 @@ public class UiSlider extends AbstractSliderButton {
         g.fill(x+1,y+1,x+w-1,y+h-1,0xFF1B222E);
         var font=Minecraft.getInstance().font;
         var text=UiTypography.text(widget.getMessage());
-        g.text(font,text,x+(w-font.width(text))/2,y+(h<22?2:4),widget.active?0xFFE8EAF0:0xFF8991A0,false);
+        UiTypography.drawAtY(g, font, text, x + (w - font.width(text)) / 2, UiTypography.textY(y, h - 7),
+                widget.active ? 0xFFE8EAF0 : 0xFF8991A0);
         int trackY=y+h-5, knob=x+5+(int)((w-10)*value);
         g.fill(x+5,trackY,x+w-5,trackY+1,0xFF586174);
         g.fill(x+5,trackY,knob,trackY+1,0xFFB8C3FF);

@@ -32,7 +32,7 @@ public final class NeoForgeNetwork {
         PayloadRegistrar registrar = event.registrar("1");
 
         for (NetPayload<?> definition : RetroPayloads.CLIENT_BOUND) {
-            registerToClient(registrar, definition);
+            registerToClient(definition == RetroPayloads.JPEG_FRAME ? registrar.optional() : registrar, definition);
         }
         for (NetPayload<?> definition : RetroPayloads.SERVER_BOUND) {
             registerToServer(definition == RetroPayloads.CONSOLE_ACCESS ? registrar.optional() : registrar, definition);

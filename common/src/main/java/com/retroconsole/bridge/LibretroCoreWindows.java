@@ -2,15 +2,18 @@ package com.retroconsole.bridge;
 
 import com.retroconsole.config.RetroSettings;
 import com.retroconsole.platform.Pcsx2BiosResolver;
+import com.retroconsole.platform.SuyuProfile;
 import com.retroconsole.platform.VideoQualityPresets;
 import com.sun.jna.Callback;
 import com.sun.jna.CallbackReference;
 import com.sun.jna.Memory;
 import com.sun.jna.Native;
 import com.sun.jna.Pointer;
+import com.sun.jna.WString;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -42,6 +45,8 @@ interface HeadlessGLWin extends com.sun.jna.Library {
     void    hlg_dump_hw_render(Pointer data, int size);
     /** Switch the shared CRT to binary open() mode — POSIX ports truncated by TEXT mode. */
     void    hlg_set_crt_binary();
+    int     hlg_isolate_dolphin_memory(WString modulePath);
+    int     hlg_use_suyu_portable_profile(WString modulePath, WString executable);
     long    hlg_get_framebuffer();
     Pointer hlg_get_proc_address(String sym);
     Pointer hlg_get_framebuffer_ptr();
@@ -103,6 +108,14 @@ public class LibretroCoreWindows extends LibretroCore {
 
     private static final java.util.List<LibretroBridge> KEEP_LOADED = new java.util.ArrayList<>();
     private static final java.util.List<Object> PINNED_CALLBACKS = new java.util.ArrayList<>();
+
+    private record DolphinModule(LibretroBridge core, boolean isolatedMemory) {}
+
+    // Keep a strong reference to each Dolphin slot so JNA cannot unload it between sessions.
+    private static final java.util.concurrent.ConcurrentMap<Path, DolphinModule> DOLPHIN_MODULES =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.ConcurrentMap<Path, LibretroBridge> SUYU_PORTABLE_MODULES =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * Pin the headless GL JNA library forever: it patches ntdll, and if GC
@@ -179,7 +192,13 @@ public class LibretroCoreWindows extends LibretroCore {
 
     @Override
     public boolean loadGame(Path romPath) {
-        return onCoreThread(() -> loadGameImpl(romPath));
+        return onCoreThread(() -> {
+            try {
+                return loadGameImpl(romPath);
+            } finally {
+                publishCoreSettings(false);
+            }
+        });
     }
 
     @Override
@@ -194,25 +213,15 @@ public class LibretroCoreWindows extends LibretroCore {
                 closeImpl();
                 return null;
             });
-            f.get(10, java.util.concurrent.TimeUnit.SECONDS);
-        } catch (java.util.concurrent.TimeoutException e) {
-            LOGGER.warn("Core shutdown timed out after 10s — forcing GL teardown");
-            // A core thread may still be INSIDE the module — no FreeLibrary, no
-            // slot release. The slot stays poisoned until process restart; other
-            // slots keep working.
-        } catch (java.util.concurrent.ExecutionException e) {
-            Throwable c = e.getCause();
-            LOGGER.warn("Core shutdown error: {}", c != null ? c.getMessage() : e);
+            try {
+                f.get(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (java.util.concurrent.TimeoutException e) {
+                LOGGER.warn("Core shutdown still running after 10s: {}", corePath);
+                // The core may still own the GL context and module. Let its thread finish cleanup.
+                f.get();
+            }
         } finally {
-            coreThread.shutdownNow();
-            if (headlessGlReady) {
-                try { headlessGl().hlg_destroy(); } catch (Throwable ignored) {}
-                headlessGlReady = false;
-            }
-            if (hlgHandle != null) {
-                try { rawHlg().hlg_free(hlgHandle); } catch (Throwable ignored) {}
-                hlgHandle = null;
-            }
+            coreThread.shutdown();
         }
     }
 
@@ -305,6 +314,7 @@ public class LibretroCoreWindows extends LibretroCore {
     /** Instance handle in the multi-instance DLL (hlg_create/hlg_free). */
     private Pointer hlgHandle;
     private final Hlg hlgAdapter = new Hlg();
+    private final VulkanRender vulkan = new VulkanRender();
 
     /** Pinned JNA trampolines — must not be collected while core holds native pointers. */
     private final HwGetCurrentFramebuffer hwGetFb = () -> {
@@ -593,7 +603,11 @@ public class LibretroCoreWindows extends LibretroCore {
     private final String saveDir;
 
     public LibretroCoreWindows(Path corePath, String systemDir, String saveDir) {
-        super(corePath);
+        this(corePath, systemDir, saveDir, null, null);
+    }
+
+    LibretroCoreWindows(Path corePath, String systemDir, String saveDir, Path optionsDir, Path romPath) {
+        super(corePath, optionsDir, romPath);
         raiseTimerResolution();
         if (systemDir != null) {
             systemDir = Path.of(systemDir).toAbsolutePath().normalize().toString();
@@ -603,6 +617,7 @@ public class LibretroCoreWindows extends LibretroCore {
         }
         this.systemDir = systemDir;
         this.saveDir = saveDir;
+        options.setSuyuSystemDirectory(systemDir == null ? null : Path.of(systemDir));
         LOGGER.info("Windows libretro core stub created for {} (system={}, save={})",
                 corePath, systemDir, saveDir);
     }
@@ -663,9 +678,11 @@ public class LibretroCoreWindows extends LibretroCore {
      * fresh LoadLibrary resets the module's .bss.
      *
      * <p>Flycast needs the same for its own globals (and its NOP-patched logging).
+     * Cemu can fault in its first retro_run after reusing a deinitialized module.
      */
     private boolean needsFreshModule() {
-        return isFlycastCore() || isBoom3Core();
+        String name = coreName();
+        return isFlycastCore() || isBoom3Core() || name.contains("cemu");
     }
 
     /**
@@ -748,8 +765,9 @@ public class LibretroCoreWindows extends LibretroCore {
             return;
         }
 
-        // Own DLL copy per session => own globals per session.
-        this.moduleSlot = CoreModulePool.acquire(corePath);
+        // Suyu caches its profile for the lifetime of the loaded module.
+        boolean portableSuyu = SuyuProfile.RETROCONSOLE.equals(resolveCoreOption(SuyuProfile.OPTION));
+        this.moduleSlot = CoreModulePool.acquire(corePath, saveDir == null ? null : Path.of(saveDir), portableSuyu);
         if (moduleSlot == null) {
             LOGGER.error("Failed to prepare a module slot for {} — see CoreModulePool log "
                     + "(disk problem or limits.maxCoreSlots cap).", corePath.getFileName());
@@ -768,7 +786,29 @@ public class LibretroCoreWindows extends LibretroCore {
                     FLYCAST_VEH_SESSIONS.incrementAndGet();
                 }
             }
-            this.core = Native.load(absPath, LibretroBridge.class);
+            if (CoreModulePool.isDolphin(moduleSlot.key())) {
+                // FreeLibrary on Windows can leave the next core thread blocked before it starts.
+                DolphinModule dolphin = DOLPHIN_MODULES.computeIfAbsent(moduleSlot.slotPath(),
+                        LibretroCoreWindows::loadDolphinModule);
+                Path dolphinSaveDir = moduleSlot.dolphinSaveDir();
+                if (CoreModulePool.hasMultipleDolphinSlots() && (!dolphin.isolatedMemory() || dolphinSaveDir == null)) {
+                    CoreModulePool.release(moduleSlot);
+                    moduleSlot = null;
+                    CoreModulePool.refuseDolphinParallel();
+                    return;
+                }
+                if (dolphinSaveDir != null) Files.createDirectories(dolphinSaveDir);
+                this.core = dolphin.core();
+            } else if (portableSuyu) {
+                try {
+                    this.core = loadPortableSuyu(moduleSlot.slotPath());
+                } catch (IOException | LinkageError error) {
+                    CoreModulePool.refuseSuyuProfile();
+                    throw error;
+                }
+            } else {
+                this.core = Native.load(absPath, LibretroBridge.class);
+            }
             // Ports of POSIX code (mkxp-z) open() their assets with the CRT default
             // mode. On Windows that default is TEXT, so reads stop at the first 0x1A
             // and binary game data is silently truncated. Fix it before retro_init(),
@@ -808,6 +848,7 @@ public class LibretroCoreWindows extends LibretroCore {
                 try { failed.retro_deinit(); } catch (Throwable ignored) {}
                 KEEP_LOADED.remove(failed);
             }
+            vulkan.close();
             endVehSessionIfLast();
             if (needsFreshModule()) {
                 disposeCoreLibrary(failed); // slot module is dirty — unload for next try
@@ -819,12 +860,38 @@ public class LibretroCoreWindows extends LibretroCore {
         }
     }
 
+    private LibretroBridge loadPortableSuyu(Path path) throws IOException {
+        if (systemDir == null) throw new IOException("Suyu portable profile requires the system directory");
+        Path user = Files.createDirectories(SuyuProfile.userDirectory(Path.of(systemDir)));
+        LibretroBridge core = SUYU_PORTABLE_MODULES.computeIfAbsent(path,
+                dll -> Native.load(dll.toString(), LibretroBridge.class));
+        if (rawHlg().hlg_use_suyu_portable_profile(new WString(path.toString()),
+                new WString(user.resolveSibling("suyu.exe").toString())) == 0) {
+            throw new IOException("Could not apply the RetroConsole profile to " + path.getFileName());
+        }
+        LOGGER.info("Suyu portable profile: {}", user);
+        return core;
+    }
+
+    private static DolphinModule loadDolphinModule(Path path) {
+        LibretroBridge core = Native.load(path.toString(), LibretroBridge.class);
+        try {
+            int imports = rawHlg().hlg_isolate_dolphin_memory(new WString(path.toString()));
+            LOGGER.info("Isolated Dolphin RAM mapping imports in {}: {}", path.getFileName(), imports);
+            return new DolphinModule(core, imports > 0);
+        } catch (RuntimeException | LinkageError error) {
+            LOGGER.warn("Dolphin RAM mapping isolation unavailable for {}: {}", path.getFileName(), error.toString());
+            return new DolphinModule(core, false);
+        }
+    }
+
     private void setupCallbacks() {
         LibretroBridge.RetroEnvironment env = (cmd, data) -> handleEnvironment(cmd, data);
         this.envCallback = env;
         core.retro_set_environment(env);
 
         LibretroBridge.RetroVideoRefresh videoCb = (data, w, h, pitch) -> {
+            if (vulkan.video(data, w, h)) return;
             if (w <= 0 || h <= 0) {
                 // Never flag a frame for degenerate geometry: newFrame with an empty
                 // frameBuffer makes drainHwFrame() skip the readback for as long as the
@@ -959,12 +1026,18 @@ public class LibretroCoreWindows extends LibretroCore {
                 return pollMouse(id);
             }
             if (device == LibretroBridge.RETRO_DEVICE_JOYPAD) {
+                var portRemap = remap.port(port);
+                if (portRemap != null) {
+                    return portRemap.joypad(index, id, joypadState[port], analogState[port], gamepadTriggerButtons(port));
+                }
                 if (id == LibretroBridge.RETRO_DEVICE_ID_JOYPAD_MASK) {
-                    int mask = 0;
+                    int mask = gamepadTriggerButtons(port);
                     for (int i = 0; i < 21; i++) if (joypadState[port].get(i) != 0) mask |= (1 << i);
                     return (short) mask;
                 }
-                if (index == 0 && id >= 0 && id < 21) return (short) joypadState[port].get(id);
+                if (index == 0 && id >= 0 && id < 21) {
+                    return (short) (joypadState[port].get(id) | ((gamepadTriggerButtons(port) >>> id) & 1));
+                }
                 return 0;
             }
             if (device == LibretroBridge.RETRO_DEVICE_POINTER) {
@@ -985,6 +1058,12 @@ public class LibretroCoreWindows extends LibretroCore {
                 };
             }
             if (device == LibretroBridge.RETRO_DEVICE_ANALOG) {
+                var portRemap = remap.port(port);
+                if (portRemap != null) {
+                    return portRemap.analog(index, id, joypadState[port], analogState[port],
+                            gamepadTriggerPressure(port, 0, triggerState[port].get(0)),
+                            gamepadTriggerPressure(port, 1, triggerState[port].get(1)));
+                }
                 if (index == LibretroBridge.RETRO_DEVICE_INDEX_ANALOG_LEFT) {
                     if (id == LibretroBridge.RETRO_DEVICE_ID_ANALOG_X) return (short) analogState[port].get(0);
                     if (id == LibretroBridge.RETRO_DEVICE_ID_ANALOG_Y) return (short) analogState[port].get(1);
@@ -995,9 +1074,9 @@ public class LibretroCoreWindows extends LibretroCore {
                 }
                 if (index == LibretroBridge.RETRO_DEVICE_INDEX_ANALOG_BUTTON) {
                     if (id == LibretroBridge.RETRO_DEVICE_ID_JOYPAD_L ||
-                            id == LibretroBridge.RETRO_DEVICE_ID_JOYPAD_L2) return (short) triggerState[port].get(0);
+                            id == LibretroBridge.RETRO_DEVICE_ID_JOYPAD_L2) return gamepadTriggerPressure(port, 0, triggerState[port].get(0));
                     if (id == LibretroBridge.RETRO_DEVICE_ID_JOYPAD_R ||
-                            id == LibretroBridge.RETRO_DEVICE_ID_JOYPAD_R2) return (short) triggerState[port].get(1);
+                            id == LibretroBridge.RETRO_DEVICE_ID_JOYPAD_R2) return gamepadTriggerPressure(port, 1, triggerState[port].get(1));
                 }
             }
             return 0;
@@ -1070,12 +1149,6 @@ public class LibretroCoreWindows extends LibretroCore {
     private final java.util.Set<Integer> warnedEnvCmds = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private int coreOptionsVersion = 2;
 
-    // libretro ABI: retro_core_option_value = 2 pointers; values[RETRO_NUM_CORE_OPTION_VALUES_MAX=128].
-    // V1 def (retro_core_option_definition):    3 ptr + 128 values + 1 ptr default = 2080 (default @ 2072)
-    // V2 def (retro_core_option_v2_definition): 6 ptr + 128 values + 1 ptr default = 2104 (default @ 2096)
-    private static final int OPT_VALUE_SIZE    = Native.POINTER_SIZE * 2;
-    private static final int OPT_DEF_V1_STRIDE = Native.POINTER_SIZE * 3 + 128 * OPT_VALUE_SIZE + Native.POINTER_SIZE;
-    private static final int OPT_DEF_V2_STRIDE = Native.POINTER_SIZE * 6 + 128 * OPT_VALUE_SIZE + Native.POINTER_SIZE;
     private boolean audioBufferStatusRequested = false;
     /** EasyRPG and other async cores: frontend drives clock/audio via env callbacks. */
     private Pointer frameTimeCallbackFn;
@@ -1096,6 +1169,7 @@ public class LibretroCoreWindows extends LibretroCore {
     private volatile Thread asyncAudioPump;
 
     private boolean handleEnvironment(int cmd, Pointer data) {
+        if (VulkanRender.handlesEnvironment(cmd)) return vulkan.environment(cmd, data);
         // Handle by raw code (switch on normalized base won't catch these):
         if (cmd == 0x10031) { // GET_FASTFORWARDING — sent every frame
             if (data != null) data.setByte(0, (byte) 0);
@@ -1190,40 +1264,39 @@ public class LibretroCoreWindows extends LibretroCore {
                 }
                 return true;
             case LibretroEnvironment.GET_SYSTEM_DIRECTORY:
-                if (isPcsx2Core() && loggedOptionKeys.add("__logged_system_dir__")) {
-                    LOGGER.info("PCSX2 system dir -> {} (memory cards: {}/pcsx2/memcards/)",
-                            systemDir, systemDir);
+                if (loggedOptionKeys.add("__logged_system_dir__")) {
+                    LOGGER.info("{} requested the system directory -> {}", corePath.getFileName(), systemDir);
                 }
                 return returnCString(data, systemDir, true);
             case LibretroEnvironment.GET_SAVE_DIRECTORY:
                 if (loggedOptionKeys.add("__logged_save_dir__")) {
                     LOGGER.info("Core save dir -> {} (SRAM/PPSSPP; PS2 uses system/pcsx2/memcards/)",
-                            saveDir);
+                            getSaveDir());
                 }
-                return returnCString(data, saveDir, false);
+                return returnCString(data, getSaveDir(), false);
             case LibretroEnvironment.GET_LIBRETRO_PATH:
                 if (data == null || corePath == null) return false;
                 return returnCString(data, corePath.toAbsolutePath().toString(), false);
             case LibretroEnvironment.GET_VARIABLE:
                 return handleGetVariable(data);
             case LibretroEnvironment.SET_VARIABLES: {
-                if (data == null) return true;
-                parseV1Strings(data);
+                options.readVariables(data, coreOptions::put, false);
                 return true;
             }
             case LibretroEnvironment.SET_CORE_OPTIONS: {
-                if (data == null) return true;
-                parseV1Structs(data, false);
+                options.readStructured(data, false, false, coreOptions::put);
+                return true;
+            }
+            case LibretroEnvironment.SET_CORE_OPTIONS_INTL: {
+                options.readStructured(data, false, true, coreOptions::put);
                 return true;
             }
             case LibretroEnvironment.SET_CORE_OPTIONS_V2: {
-                if (data == null) return true;
-                parseV2Defs(data);
+                options.readStructured(data, true, false, coreOptions::put);
                 return true;
             }
             case LibretroEnvironment.SET_CORE_OPTIONS_V2_INTL: {
-                if (data == null) return true;
-                parseV2Intl(data);
+                options.readStructured(data, true, true, coreOptions::put);
                 return true;
             }
             case LibretroEnvironment.SET_VARIABLE:
@@ -1260,7 +1333,9 @@ public class LibretroCoreWindows extends LibretroCore {
                 return true;
             case LibretroEnvironment.SET_PERFORMANCE_LEVEL:
             case LibretroEnvironment.SET_SUBSYSTEM_INFO:
+                return true;
             case LibretroEnvironment.SET_CONTROLLER_INFO:
+                controllers.capture(data);
                 return true;
             case LibretroEnvironment.SET_AUDIO_BUFFER_STATUS_CALLBACK:
                 audioBufferStatusRequested = true;
@@ -1278,6 +1353,10 @@ public class LibretroCoreWindows extends LibretroCore {
             case LibretroEnvironment.SET_HW_RENDER:
                 return handleSetHwRender(data);
             case LibretroEnvironment.GET_PREFERRED_HW_RENDER:
+                if (data != null && options.renderApi() == CoreRenderApi.VULKAN && VulkanRender.available()) {
+                    data.setInt(0, LibretroEnvironment.RETRO_HW_CONTEXT_VULKAN);
+                    return true;
+                }
                 if (data != null && supportsHwRender()) {
                     data.setInt(0, LibretroEnvironment.RETRO_HW_CONTEXT_OPENGL_CORE);
                     return true;
@@ -1309,11 +1388,14 @@ public class LibretroCoreWindows extends LibretroCore {
                 // mkxp-z's PhysFS falls back to its own open()/opendir() without a
                 // frontend VFS, and on Windows that cannot enumerate a directory
                 // mount's root — every RPG Maker game then loads no assets at all.
-                if (data == null) return false;
+                // PPSSPP's fseek wrapper expects zero from a successful seek.
+                // Let it use its bundled VFS, which implements that convention.
+                if (data == null || coreName().contains("ppsspp")) return false;
+                int wanted = data.getInt(0);
+                if (wanted > 3) return false;
                 try {
                     Pointer vfs = headlessGl().hlg_get_vfs_interface();
                     if (vfs != null && Pointer.nativeValue(vfs) != 0) {
-                        int wanted = data.getInt(0);      // required_interface_version
                         data.setInt(0, 3);                // retro_vfs_interface v3
                         data.setPointer(Native.POINTER_SIZE, vfs);
                         pinForever(vfs);
@@ -1365,7 +1447,6 @@ public class LibretroCoreWindows extends LibretroCore {
                 data.setInt(0, (int) Math.round(audioSampleRate));
                 return true;
             }
-            case 54:
             case 69:
             case 0x10030:
                 return true;
@@ -1463,11 +1544,15 @@ public class LibretroCoreWindows extends LibretroCore {
         asyncAudioPump = null;
         if (t == null) return;
         t.interrupt();
-        try {
-            t.join(1000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+        boolean interrupted = false;
+        while (t.isAlive()) {
+            try {
+                t.join();
+            } catch (InterruptedException e) {
+                interrupted = true;
+            }
         }
+        if (interrupted) Thread.currentThread().interrupt();
         LOGGER.info("Async audio pump stopped");
     }
 
@@ -1527,7 +1612,18 @@ public class LibretroCoreWindows extends LibretroCore {
                 default -> "UNKNOWN(" + ctxType + ")";
             };
             LOGGER.info("Core requests HW render: context_type={} ({})", ctxType, ctxName);
-            if (ctxType == 0) { hwRenderActive = false; return true; }
+            if (!allowRenderContext(ctxType)) return false;
+            if (ctxType == LibretroEnvironment.RETRO_HW_CONTEXT_VULKAN) {
+                if (gameLoaded || !vulkan.request(data)) return false;
+                teardownHwRender();
+                return true;
+            }
+            if (vulkan.ready()) return false;
+            if (ctxType == 0) {
+                hwRenderActive = false;
+                vulkan.cancelRequest();
+                return true;
+            }
             if (!supportsHwRender()) return false;
             if (ctxType != 1 && ctxType != 3 && ctxType != 4) return false;
 
@@ -1591,6 +1687,7 @@ public class LibretroCoreWindows extends LibretroCore {
 
             hwContextResetDone = false;
             hwRenderActive = true;
+            vulkan.cancelRequest();
             LOGGER.info("SET_HW_RENDER accepted (GL {}.{}); fbFn={} procFn={}; context_reset deferred",
                     hwGlMajor, hwGlMinor, fbFn, procFn);
             return true;
@@ -1620,7 +1717,7 @@ public class LibretroCoreWindows extends LibretroCore {
         if (useSystemDirSlot) {
             if (systemDir != null && s.equals(systemDir) && persistentSystemDir == null)
                 persistentSystemDir = m;
-        } else if (saveDir != null && s.equals(saveDir) && persistentSaveDir == null) {
+        } else if (s.equals(getSaveDir()) && persistentSaveDir == null) {
             persistentSaveDir = m;
         }
         return true;
@@ -1629,99 +1726,6 @@ public class LibretroCoreWindows extends LibretroCore {
     private static String readCString(Pointer p) {
         if (p == null) return null;
         try { return p.getString(0); } catch (Throwable t) { return null; }
-    }
-
-    private void parseV1Strings(Pointer array) {
-        long offset = 0;
-        int count = 0;
-        while (true) {
-            Pointer keyPtr = array.getPointer(offset);
-            if (keyPtr == null) break;
-            String key = readCString(keyPtr);
-            offset += Native.POINTER_SIZE;
-            if (key == null || key.isEmpty()) break;
-            Pointer valPtr = array.getPointer(offset);
-            offset += Native.POINTER_SIZE;
-            String value = readCString(valPtr);
-            coreOptions.put(key, parseDefaultFromV1String(value));
-            count++;
-        }
-        LOGGER.info("SET_VARIABLES: stored {} key(s)", count);
-    }
-
-    private static String parseDefaultFromV1String(String value) {
-        if (value == null || value.isEmpty()) return "";
-        int semi = value.indexOf(';');
-        if (semi < 0) return "";
-        String opts = value.substring(semi + 1).trim();
-        // In v1 format "desc; opt1|opt2|..." default is first option, not last.
-        int pipe = opts.indexOf('|');
-        if (pipe < 0) return opts;
-        return opts.substring(0, pipe).trim();
-    }
-
-    private void parseV1Structs(Pointer array, boolean v2) {
-        if (array == null) return;
-        final int KEY_OFF     = 0;
-        final int stride      = v2 ? OPT_DEF_V2_STRIDE : OPT_DEF_V1_STRIDE;
-        final int DEFAULT_OFF = stride - Native.POINTER_SIZE;
-        long off = 0;
-        int count = 0;
-        while (true) {
-            Pointer keyPtr;
-            try { keyPtr = array.getPointer(KEY_OFF + off); } catch (Throwable t) { break; }
-            if (keyPtr == null) break;
-            String key;
-            try { key = keyPtr.getString(0); } catch (Throwable t) { break; }
-            if (key == null || key.isEmpty()) break;
-            String def = "";
-            try {
-                Pointer defPtr = array.getPointer(DEFAULT_OFF + off);
-                if (defPtr != null) def = defPtr.getString(0);
-            } catch (Throwable t) { def = ""; }
-            coreOptions.put(key, def != null ? def : "");
-            LOGGER.debug("  core opt: {} = {}", key, def != null ? def : "");
-            count++;
-            off += stride;
-            if (count > 256) break;
-        }
-        LOGGER.info("SET_CORE_OPTIONS: parsed {} defs, stored {} key(s)", count, count);
-    }
-
-    private void parseV2Defs(Pointer data) {
-        // data = retro_core_options_v2*: { categories*, definitions* }
-        Pointer defs = data.getPointer(Native.POINTER_SIZE);
-        if (defs == null) defs = data.getPointer(0); // fallback for non-standard builds
-        if (defs == null) return;
-        parseV1Structs(defs, true);
-    }
-
-    private void parseV2Intl(Pointer data) {
-        // data = retro_core_options_v2_intl*: { us*, local* }.
-        // PCSX2 declares options ONLY via the intl variant — if not parsed,
-        // coreOptions stays empty and GET_VARIABLE("pcsx2_bios") returns false
-        // -> "Could not find any valid PS2 BIOS File" -> retro_load_game = false.
-        Pointer us = data.getPointer(0);
-        if (us != null) {
-            parseV2Defs(us);
-            LOGGER.info("SET_CORE_OPTIONS_V2_INTL: parsed US definitions");
-            // DIAG: дамп ключей из нативного массива V2 (не legacy coreOptions).
-            Pointer defs = us.getPointer(8);
-            if (defs != null) {
-                final long STRIDE = OPT_DEF_V2_STRIDE; // single source of truth (see parseV1Structs)
-                int n = 0;
-                for (long off = 0; n < 512; off += STRIDE, n++) {
-                    Pointer keyP = defs.getPointer(off);
-                    if (keyP == null) break;
-                    Pointer defP = defs.getPointer(off + STRIDE - 8);
-                    LOGGER.info("  option def: {} (default={})",
-                            keyP.getString(0), defP != null ? defP.getString(0) : "");
-                }
-                LOGGER.info("SET_CORE_OPTIONS_V2_INTL: dumped {} option key(s)", n);
-            }
-        } else {
-            LOGGER.debug("SET_CORE_OPTIONS_V2_INTL: null us definitions");
-        }
     }
 
     private boolean handleGetVariable(Pointer data) {
@@ -1750,6 +1754,25 @@ public class LibretroCoreWindows extends LibretroCore {
     }
 
     private String resolveCoreOption(String key) {
+        String renderOverride = options.renderOverride(key);
+        if (renderOverride != null) return renderOverride;
+        String configured = options.override(key);
+        return configured != null ? configured : coreOptionFallback(key);
+    }
+
+    @Override
+    public void publishCoreSettings(boolean onlyMissing) {
+        options.writeCatalog(this::resolveCoreOption, this::coreOptionFallback, onlyMissing);
+        controllers.writeCatalog(onlyMissing);
+    }
+
+    private String coreOptionFallback(String key) {
+        if (SuyuProfile.OPTION.equals(key)) return options.defaultValue(key);
+        if ("cemu_gpu_api".equals(key) && coreName().contains("cemu")) {
+            // The Windows bridge can supply Cemu's OpenGL context.
+            String openGl = options.declaredValue(key, "OpenGL");
+            if (openGl != null) return openGl;
+        }
         java.util.Map<String, String> ov = currentOverrides();
         if (!ov.isEmpty()) {
             String override = ov.get(key);
@@ -1921,6 +1944,8 @@ public class LibretroCoreWindows extends LibretroCore {
         }
         LOGGER.info("loadGame({}) [{}]", romPath, isFlycastCore() ? "FLYCAST" : coreName());
         clearCoreExit();
+        boolean requireVulkan = options.renderApi() == CoreRenderApi.VULKAN;
+        if (requireVulkan && !VulkanRender.available()) throw renderApiUnavailable();
 
         if (isCitraCore()) {
             seedSharedCitraFiles();
@@ -1936,7 +1961,7 @@ public class LibretroCoreWindows extends LibretroCore {
 
         boolean ok;
         try {
-            if (isFlycastCore() && supportsHwRender()) {
+            if (isFlycastCore() && !requireVulkan && supportsHwRender()) {
                 ensureHeadlessGl(LibretroEnvironment.RETRO_HW_CONTEXT_OPENGL_CORE,
                         hwReqGlMajor, hwReqGlMinor);
             }
@@ -1953,9 +1978,30 @@ public class LibretroCoreWindows extends LibretroCore {
             LOGGER.error("Core rejected ROM: {}", romPath.getFileName());
             teardownHwRender();
             freeGameInfo(info);
+            checkRenderApiRejected();
             return false;
         }
         this.loadedGameInfo = info;
+        if (renderApiMismatch(hwRenderActive, vulkan.requested())) {
+            this.gameLoaded = true;
+            throw renderApiUnavailable();
+        }
+        if (vulkan.requested()) {
+            // A successful retro_load_game always needs retro_unload_game, even if GPU setup fails.
+            this.gameLoaded = true;
+            try {
+                if (!vulkan.open()) {
+                    if (requireVulkan) throw renderApiUnavailable();
+                    return false;
+                }
+            } catch (RenderApiUnavailable e) {
+                throw e;
+            } catch (Throwable t) {
+                LOGGER.error("Vulkan context_reset failed", t);
+                if (requireVulkan) throw renderApiUnavailable();
+                return false;
+            }
+        }
 
         if (hwRenderActive) {
             var avPre = new LibretroBridge.RetroSystemAVInfo();
@@ -1989,7 +2035,7 @@ public class LibretroCoreWindows extends LibretroCore {
             }
         }
 
-        registerControllerPorts();
+        controllers.apply(core, isFlycastCore());
 
         var avInfo = new LibretroBridge.RetroSystemAVInfo();
         core.retro_get_system_av_info(avInfo);
@@ -2040,23 +2086,6 @@ public class LibretroCoreWindows extends LibretroCore {
             }
         }
         return true;
-    }
-
-    private void registerControllerPorts() {
-        if (isFlycastCore()) {
-            // Flycast waits until all 4 ports are set before update_variables()
-            // configures VMU in expansion slot A1 (see retro_set_controller_port_device).
-            core.retro_set_controller_port_device(0, LibretroBridge.RETRO_DEVICE_JOYPAD);
-            core.retro_set_controller_port_device(1, LibretroBridge.RETRO_DEVICE_JOYPAD);
-            for (int port = 2; port < 4; port++) {
-                core.retro_set_controller_port_device(port, LibretroBridge.RETRO_DEVICE_NONE);
-            }
-            LOGGER.info("Flycast: controller ports 0-1 registered as JOYPAD (VMU slot A1 active)");
-        } else {
-            core.retro_set_controller_port_device(0, LibretroBridge.RETRO_DEVICE_JOYPAD);
-            core.retro_set_controller_port_device(1, LibretroBridge.RETRO_DEVICE_JOYPAD);
-            LOGGER.info("Controller ports 0-1 registered as JOYPAD (co-op ready)");
-        }
     }
 
     private LibretroBridge.RetroGameInfo loadedGameInfo;
@@ -2215,23 +2244,35 @@ public class LibretroCoreWindows extends LibretroCore {
             // screen-top-first, so undo the flip for those.
             if (!hwBottomLeftOrigin) flipRows(hwReadbackInts, aw, ah);
             diagFrame(hwReadbackInts, aw, ah, vp);
-            synchronized (frameLock) {
-                // Swap instead of copy: the sender copies out of frameBuffer under
-                // this same lock, so the array it just released becomes the next
-                // readback scratch. Saves a full-frame copy per frame.
-                int[] scratch = frameBuffer.length == len ? frameBuffer : new int[len];
-                frameBuffer = hwReadbackInts;
-                hwReadbackInts = scratch;
-                this.width = aw;
-                this.height = ah;
-                newFrame = true;
-                zeroSizeFrames = 0;
-            }
+            publishHwFrame(hwReadbackInts, aw, ah);
             // A canvas announced mid-frame is only real once the core proves it
             // resized (see applyGeometry); settle it after the frame is published.
             verifyCanvasProbe();
         } catch (Throwable t) {
             LOGGER.warn("HW readback failed: {}", t.getMessage());
+        }
+    }
+
+    private void publishHwFrame(int[] pixels, int width, int height) {
+        synchronized (frameLock) {
+            hwReadbackInts = frameBuffer;
+            frameBuffer = pixels;
+            this.width = width;
+            this.height = height;
+            newFrame = true;
+            zeroSizeFrames = 0;
+        }
+    }
+
+    private void finishVulkanFrame() {
+        boolean capture;
+        synchronized (frameLock) {
+            capture = !newFrame || frameBuffer.length == 0;
+        }
+        vulkan.finish(capture);
+        if (capture) {
+            VulkanRender.Frame frame = vulkan.take(hwReadbackInts);
+            if (frame != null) publishHwFrame(frame.pixels(), frame.width(), frame.height());
         }
     }
 
@@ -2398,7 +2439,12 @@ public class LibretroCoreWindows extends LibretroCore {
                 // presses keys on the Minecraft thread.
                 flushKeyboardEvents();
                 if (DIAG_CLEAR_FBO && hwRenderActive) headlessGl().hlg_debug_clear(0xFF00FF);
-                core.retro_run();
+                if (vulkan.ready()) vulkan.begin();
+                try {
+                    core.retro_run();
+                } finally {
+                    if (vulkan.ready()) finishVulkanFrame();
+                }
                 pollCoreExit();
                 // Threaded audio runs on its own clock, not on the video frame — but it
                 // must not start earlier either: mkxp boots inside the first retro_run
@@ -2444,9 +2490,9 @@ public class LibretroCoreWindows extends LibretroCore {
         }
     }
 
-    @Override public int coreExitCode() { return coreExitCode; }
+    @Override public int coreExitCode() { return coreExitCode != 0 ? coreExitCode : vulkan.errorCode(); }
 
-    @Override public String coreExitMessage() { return coreExitMessage; }
+    @Override public String coreExitMessage() { return coreExitMessage != null ? coreExitMessage : vulkan.errorMessage(); }
 
     private void maybeLoadPendingBattery() {
         if (!pendingBatteryLoad || saveDir == null || pendingBatteryRomPath == null) return;
@@ -2592,33 +2638,45 @@ public class LibretroCoreWindows extends LibretroCore {
     }
 
     private void closeImpl() {
-        if (core == null) return;
         LOGGER.info("close(): shutting down libretro core {}", corePath);
+        // LRPS2 keeps renderer globals after a Vulkan session. Reset them before
+        // the next LoadLibrary so it can also start on OpenGL.
+        boolean reloadModule = needsFreshModule() || (isPcsx2Core() && vulkan.ready());
 
         // The pump calls into the core; it must be gone before unload/deinit.
+        if (asyncAudioPump != null) LOGGER.info("close(): stopping async audio");
         stopAsyncAudioPump();
+        vulkan.idle();
+        // Release core Vulkan resources before retro_unload_game tears down the VM.
+        vulkan.destroyContext();
 
         if (gameLoaded) {
+            LOGGER.info("close(): calling retro_unload_game");
             try { core.retro_unload_game(); } catch (Throwable t) {
                 LOGGER.warn("retro_unload_game failed: {}", t.getMessage());
             }
         }
 
         if (hwRenderActive && headlessGlReady) {
+            LOGGER.info("close(): making WGL context current");
             try { headlessGl().hlg_make_current(); } catch (Throwable t) {
                 LOGGER.warn("Failed to make WGL current for shutdown: {}", t.getMessage());
             }
         }
 
         /* HW GL context must be destroyed before retro_deinit (state machine). */
+        if (hwContextResetDone) LOGGER.info("close(): destroying core GL context");
         destroyHwGlContext();
 
         if (gameLoaded || coreInitialized) {
+            LOGGER.info("close(): calling retro_deinit");
             try { core.retro_deinit(); } catch (Throwable t) {
                 LOGGER.warn("retro_deinit failed: {}", t.getMessage());
             }
         }
 
+        LOGGER.info("close(): releasing frontend resources");
+        vulkan.close();
         endVehSessionIfLast();
 
         teardownHwRender();
@@ -2658,16 +2716,13 @@ public class LibretroCoreWindows extends LibretroCore {
         lastFrameTimeNs = 0;
         frameTimeReferenceUs = 0;
 
-        // Flycast/boom3 globals are only reset by a fresh LoadLibrary — unload
-        // the slot module. Order above is already correct: unload_game ->
-        // context_destroy -> retro_deinit -> endVehSessionIfLast() (VEH must be
-        // dead BEFORE FreeLibrary of the last session).
-        if (needsFreshModule()) {
+        // Native callbacks and exception handlers are released before FreeLibrary.
+        if (reloadModule) {
+            LOGGER.info("close(): unloading core library");
             disposeCoreLibrary(closed);
         }
-        // PCSX2/others: do NOT dispose — LRPS2 may keep an MTGS thread after a
-        // skipped context_destroy; FreeLibrary would crash the JVM. Their slot
-        // reuses the same module (deinit->init already works today).
+        // LRPS2 may retain an MTGS thread after a skipped context_destroy.
+        // Dolphin's slot also stays mapped after the session is closed.
         CoreModulePool.release(moduleSlot);
         moduleSlot = null;
 
@@ -2675,5 +2730,8 @@ public class LibretroCoreWindows extends LibretroCore {
     }
 
     public String getSystemDir() { return systemDir; }
-    public String getSaveDir()   { return saveDir; }
+    public String getSaveDir() {
+        Path dolphinSaveDir = moduleSlot == null ? null : moduleSlot.dolphinSaveDir();
+        return dolphinSaveDir != null ? dolphinSaveDir.toString() : saveDir;
+    }
 }

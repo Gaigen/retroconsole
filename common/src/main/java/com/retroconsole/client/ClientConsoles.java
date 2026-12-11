@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * "Last frame wins" architecture:
  *
- * - submitFrame() — called from the NETWORK thread. Frame arrives already in ABGR
+ * - submitFrame() receives frames from the network thread. A frame arrives already in ABGR
  *   (RetroFramePacket.decompressFrameAbgr) and goes into the PENDING slot.
  *   If render did not pick up the previous frame, it is silently overwritten.
  *
@@ -106,6 +106,25 @@ public final class ClientConsoles {
         if (abgr.length < width * height) return;
         STOPPED_AT.remove(consoleId);
         PENDING.put(consoleId, new PendingFrame(abgr, width, height));
+    }
+
+    /** Integrated-server delivery uses the same latest-frame slot as received packets. */
+    public static void installLocalVideo() {
+        ClientAccess.setLocalVideo((server, player, console, pixels, width, height) -> {
+            if (server != Minecraft.getInstance().getSingleplayerServer()
+                    || !server.isSingleplayerOwner(player.nameAndId())) return false;
+            STOPPED_AT.remove(console);
+            PENDING.compute(console, (id, previous) -> {
+                int count = width * height;
+                int[] abgr = previous != null && previous.abgr().length == count ? previous.abgr() : new int[count];
+                for (int i = 0; i < count; i++) {
+                    int argb = pixels[i];
+                    abgr[i] = 0xFF000000 | ((argb & 0xFF) << 16) | (argb & 0xFF00) | ((argb >>> 16) & 0xFF);
+                }
+                return new PendingFrame(abgr, width, height);
+            });
+            return true;
+        });
     }
 
     /** Epoch millis when this console was stopped by the server, or -1 if it never was. */

@@ -2,6 +2,7 @@ package com.retroconsole.fabric.client;
 
 import com.retroconsole.client.ClientAccess;
 import com.retroconsole.client.ClientAudioHandler;
+import com.retroconsole.client.ClientConsoles;
 import com.retroconsole.client.ConfigScreen;
 import com.retroconsole.client.GamepadScreen;
 import com.retroconsole.config.ConfigAccess;
@@ -24,14 +25,15 @@ public final class FabricClientPlatform {
     private FabricClientPlatform() {}
 
     public static void init() {
+        ClientConsoles.installLocalVideo();
         ConfigAccess.setScreenOpener((minecraft, parent) ->
                 ConfigScreen.open((Minecraft) minecraft, (Screen) parent));
 
         GamepadScreens.setOpener(pos -> Minecraft.getInstance().setScreen(new GamepadScreen(pos)));
 
-        NetAccess.setServerCapabilities(definition -> ClientPlayNetworking.canSend(FabricPayload.type(definition)));
         NetAccess.setServerSender((definition, value) ->
                 ClientPlayNetworking.send(FabricPayload.create(definition, value)));
+        NetAccess.setServerCapabilities(definition -> ClientPlayNetworking.canSend(FabricPayload.type(definition)));
 
         ClientAccess.setLifecycle(new ClientAccess.Lifecycle() {
             @Override

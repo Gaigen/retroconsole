@@ -86,6 +86,7 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     protected Button startBtn, pickCoreBtn, backBtn, modeBtn, folderBtn, settingsBtn, helpBtn, appearanceBtn;
     private Button accessBtn;
     private ConsoleAccess consoleAccess = ConsoleAccess.OPEN;
+    private LibraryButton manageBtn;
     protected boolean showHelp, showCorePicker;
     protected boolean serverLibrary;
     protected boolean libraryLoading;
@@ -167,6 +168,10 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
                 .pos(accessX, 4).size(52, 18)
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(ModTexts.c("access.title"))).build());
         accessBtn.visible = canEditConsole();
+        int manageWidth = Math.max(86, textWidth(ModTexts.s("library.manage")) + 16);
+        manageBtn = new LibraryButton(0, 0, manageWidth, 18, ModTexts.c("library.manage"), b -> manageSelection());
+        manageBtn.visible = false;
+        addWidget(manageBtn);
         refreshCatalog();
     }
 
@@ -322,11 +327,13 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
         savePrefs();
         PlayStats.onLaunch(selectedRom.id());
         blip(2.0f);
-        CONTROL_LOG.info("[control] UI launch pos={} core={} rom={} loadAuto={}", consolePos, core.id(), selectedRom.id(), loadAuto);
+        CONTROL_LOG.info("[control] UI launch pos={} core={} rom={} loadAuto={} view={} system={} gameCore={} systemCore={}",
+                consolePos, core.id(), selectedRom.id(), loadAuto, view, selectedRom.system().id,
+                overrides.get(selectedRom.id()), systemOverrides.get(selectedRom.system().id));
         NetAccess.sendToServer(RetroPayloads.CORE_SELECT,
                 new RetroCoreSelectPacket(consolePos, core.id(), selectedRom.id(), loadAuto));
         Minecraft.getInstance().setScreen(
-                new TvScreen(consolePos, resolveConsoleId(), selectedRom.id(), selectedRom.system().id));
+                new TvScreen(consolePos, resolveConsoleId(), selectedRom.id(), selectedRom.system().id, core.id()));
     }
 
     protected UUID resolveConsoleId() {
@@ -503,6 +510,7 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
         renderTrackedWidgets(g, mx, my, pt);
         if (view == View.CARDS) renderCardTextures(g);
         if (popupSystem != null && view == View.CARDS) renderGamePopup(g, mx, my);
+        renderManageButton(g, mx, my, pt);
         if (showHelp) renderHelp(g);
         if (showCorePicker) renderCorePicker(g, mx, my);
     }
@@ -513,7 +521,40 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
         drawText(g, "§lRETRO CONSOLE", 10, 8, 0xFFE0E0E0);
     }
 
-    protected void renderStats(GuiGraphicsExtractor g, String stats) { drawText(g, "§8" + stats, accessBtn.visible ? accessBtn.getX() + accessBtn.getWidth() + 6 : 110, 8, 0xFFFFFFFF); }
+    protected void renderStats(GuiGraphicsExtractor g, String stats) {
+        int x = accessBtn.visible ? accessBtn.getX() + accessBtn.getWidth() + 6 : 110;
+        int right = manageButtonRight() - (manageBtn.visible ? manageBtn.getWidth() + 6 : 0);
+        drawText(g, "§8" + trimText(stats, Math.max(0, right - x)), x, 8, 0xFFFFFFFF);
+    }
+
+    protected int manageButtonRight() { return width - 40; }
+    protected int manageButtonY() { return 2; }
+
+    private void renderManageButton(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+        boolean popup = popupSystem != null && view == View.CARDS;
+        var core = view == View.MANUAL ? selectedCore : coreFor(selectedRom);
+        manageBtn.visible = (selectedRom != null && NetAccess.canSendToServer(RetroPayloads.GAME_SAVES_REQUEST)
+                || core != null && NetAccess.canSendToServer(RetroPayloads.LIBRARY_CORE_SETTINGS_REQUEST))
+                && !showHelp && !showCorePicker;
+        if (!manageBtn.visible) return;
+        if (popup) {
+            int[] geo = popupGeom();
+            manageBtn.setPosition(geo[0] + geo[2] - manageBtn.getWidth() - 8, geo[1] + geo[3] - 23);
+        } else {
+            manageBtn.setPosition(manageButtonRight() - manageBtn.getWidth(), manageButtonY());
+        }
+        if (popup) g.nextStratum();
+        manageBtn.extractRenderState(g, mx, my, partialTick);
+    }
+
+    private void manageSelection() {
+        RomLibrary.Core core = view == View.MANUAL ? selectedCore : coreFor(selectedRom);
+        if (selectedRom == null && core == null) return;
+        savePrefs();
+        minecraft.setScreen(new TvMenu(this, core == null ? "" : core.id(),
+                selectedRom == null ? "" : selectedRom.id(),
+                selectedRom != null ? selectedRom.displayName() : core.displayName()));
+    }
 
     protected void renderPanel(GuiGraphicsExtractor g) {
         int top = listTop(), viewH = listHeight();
@@ -960,6 +1001,7 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
             return true;
         }
         if (showHelp) { showHelp = false; return true; }
+        if (manageBtn.mouseClicked(event, doubleClick)) return true;
         if (popupSystem != null && view == View.CARDS) {
             int[] geo = popupGeom();
             int listY = geo[1] + 26;

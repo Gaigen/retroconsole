@@ -17,6 +17,7 @@ public final class NeoForgeClientPlatform {
     private NeoForgeClientPlatform() {}
 
     public static void init() {
+        ClientConsoles.installLocalVideo();
         NetAccess.setServerCapabilities(definition -> {
             var connection = Minecraft.getInstance().getConnection();
             return connection != null && NetworkRegistry.hasChannel(connection, NeoPayload.type(definition).id());

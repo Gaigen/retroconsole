@@ -64,7 +64,13 @@ tasks.register('verifyDistribution') {
                         'assets/retroconsole/textures/block/retro_console_atlas.png',
                         'assets/retroconsole/blockstates/retro_console.json',
                         'natives/libheadless_gl.dll',
-                        'natives/libheadless_gl.so'
+                        'natives/libheadless_gl.so',
+                        'natives/libheadless_vulkan.dll',
+                        'natives/libheadless_vulkan.so',
+                        'natives/libdeflate.dll',
+                        'natives/libdeflate.so',
+                        'natives/libturbojpeg.dll',
+                        'natives/libturbojpeg.so'
                 ]
                 ['classic', 'compact', 'hifi', 'legacy', 'fullblock'].each { style ->
                     ['off', 'standby', 'running'].each { state ->

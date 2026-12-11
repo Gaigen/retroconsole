@@ -64,6 +64,8 @@ public final class ModernCoreSelectScreen extends CoreSelectScreen {
     private int detailW() { return 164; }
     private int detailX() { return width - 10 - detailW(); }
     @Override protected int tabTop() { return headerH() + 4; }
+    @Override protected int manageButtonRight() { return width - 140; }
+    @Override protected int manageButtonY() { return 5; }
     @Override protected int heroY() { return headerH() + 10; }
     @Override protected int listTop() { return headerH() + (view == View.LIST ? 24 : 8); }
     @Override protected int listHeight() {

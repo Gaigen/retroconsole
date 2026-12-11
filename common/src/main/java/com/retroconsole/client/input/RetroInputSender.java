@@ -1,9 +1,12 @@
 package com.retroconsole.client.input;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.retroconsole.bridge.LibretroBridge;
 import com.retroconsole.client.RetroInputBindings;
 import com.retroconsole.network.NetAccess;
 import com.retroconsole.network.RetroAnalogPacket;
 import com.retroconsole.network.RetroInputPacket;
+import com.retroconsole.network.RetroTriggersPacket;
 import com.retroconsole.network.payload.RetroPayloads;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.BlockPos;
@@ -24,6 +27,11 @@ public final class RetroInputSender {
 
     // --- Gamepad analog state (merged with keyboard analog) ---
     private short gpLx, gpLy, gpRx, gpRy;
+    private int keyboardButtons;
+    private int gamepadButtons;
+    private short sentLt;
+    private short sentRt;
+    private int sentTriggerButtons;
 
     public RetroInputSender(BlockPos consolePos) {
         this.consolePos = consolePos;
@@ -33,9 +41,37 @@ public final class RetroInputSender {
         return consolePos;
     }
 
-    /** Direct button send by retro id (gamepad path, bypasses KeyMapping). */
-    public void sendButton(int retroId, boolean pressed) {
+    private void sendButton(int retroId, boolean pressed) {
         NetAccess.sendToServer(RetroPayloads.INPUT, new RetroInputPacket(consolePos, retroId, pressed));
+    }
+
+    public void setGamepadButtons(int buttons, int triggerButtons, short left, short right) {
+        if (NetAccess.canSendToServer(RetroPayloads.TRIGGERS)) {
+            sendTriggers(left, right, triggerButtons);
+        } else {
+            buttons |= triggerButtons << LibretroBridge.RETRO_DEVICE_ID_JOYPAD_L2;
+        }
+        setButtonMasks(keyboardButtons, buttons);
+    }
+
+    private void sendTriggers(short left, short right, int pressed) {
+        if (left == sentLt && right == sentRt && pressed == sentTriggerButtons) return;
+        NetAccess.sendToServer(RetroPayloads.TRIGGERS, new RetroTriggersPacket(consolePos, left, right, pressed));
+        sentLt = left;
+        sentRt = right;
+        sentTriggerButtons = pressed;
+    }
+
+    private void setButtonMasks(int keyboard, int gamepad) {
+        int combined = keyboard | gamepad;
+        int changed = (keyboardButtons | gamepadButtons) ^ combined;
+        keyboardButtons = keyboard;
+        gamepadButtons = gamepad;
+        while (changed != 0) {
+            int button = Integer.numberOfTrailingZeros(changed);
+            sendButton(button, (combined & (1 << button)) != 0);
+            changed &= changed - 1;
+        }
     }
 
     /** Gamepad stick state after deadzone; merged with keyboard analog. */
@@ -51,7 +87,7 @@ public final class RetroInputSender {
     public boolean handleKeyPressed(KeyEvent key) {
         int buttonId = RetroInputBindings.mapButton(key);
         if (buttonId >= 0) {
-            NetAccess.sendToServer(RetroPayloads.INPUT, new RetroInputPacket(consolePos, buttonId, true));
+            setButtonMasks(keyboardButtons | (1 << buttonId), gamepadButtons);
             return true;
         }
         return handleAnalogKey(key, true);
@@ -60,19 +96,15 @@ public final class RetroInputSender {
     public boolean handleKeyReleased(KeyEvent key) {
         int buttonId = RetroInputBindings.mapButton(key);
         if (buttonId >= 0) {
-            NetAccess.sendToServer(RetroPayloads.INPUT, new RetroInputPacket(consolePos, buttonId, false));
+            setButtonMasks(keyboardButtons & ~(1 << buttonId), gamepadButtons);
             return true;
         }
         return handleAnalogKey(key, false);
     }
 
     public void releaseAll() {
-        for (RetroInputBindings.ButtonBind bind : RetroInputBindings.BUTTONS) {
-            NetAccess.sendToServer(RetroPayloads.INPUT, new RetroInputPacket(consolePos, bind.retroId(), false));
-        }
-        for (RetroInputBindings.ButtonBind bind : RetroInputBindings.DS_BUTTONS) {
-            NetAccess.sendToServer(RetroPayloads.INPUT, new RetroInputPacket(consolePos, bind.retroId(), false));
-        }
+        setButtonMasks(0, 0);
+        if (NetAccess.canSendToServer(RetroPayloads.TRIGGERS)) sendTriggers((short) 0, (short) 0, 0);
     }
 
     public void clearKeyboardAnalog() { leftStick.clear(); rightStick.clear(); }

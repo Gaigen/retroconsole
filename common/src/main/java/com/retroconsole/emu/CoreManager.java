@@ -4,6 +4,7 @@ import com.retroconsole.bridge.LibretroCore;
 import com.retroconsole.platform.CitraSession;
 import com.retroconsole.platform.Pcsx2MemcardSync;
 import com.retroconsole.platform.PlayerPaths;
+import com.retroconsole.platform.RetroConsolePaths;
 import com.retroconsole.platform.SessionSaveSetup;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
@@ -148,6 +150,11 @@ public class CoreManager {
      * @return LibretroRuntime wrapping the loaded core, or null on failure
      */
     public LibretroRuntime loadCoreAndGame(Path corePath, Path romPath, PlayerPaths playerPaths) {
+        return loadCoreAndGame(corePath, romPath, playerPaths, phase -> {});
+    }
+
+    public LibretroRuntime loadCoreAndGame(Path corePath, Path romPath, PlayerPaths playerPaths,
+                                           Consumer<String> recordPhase) {
         boolean pcsx2 = corePath.getFileName().toString().toLowerCase().contains("pcsx2");
         Pcsx2MemcardSync.Session pcsx2Session = null;
         if (pcsx2) {
@@ -157,39 +164,52 @@ public class CoreManager {
                 return null;
             }
         }
-        SessionSaveSetup.prepare(corePath, romPath, playerPaths);
-        String systemDir = pcsx2Session != null
-                ? pcsx2Session.systemDir().toString()
-                : playerPaths.systemDir().toString();
-        // Citra builds a very long save tree under GET_SAVE_DIRECTORY and calls
-        // Win32 without \\?\, so feed it a short junction to the real per-player
-        // dir (data still lands in saves/players/<uuid>). See CitraSession.
-        String saveDir = playerPaths.saveDir().toString();
-        if (corePath.getFileName().toString().toLowerCase().contains("citra")) {
-            Path citraShort = CitraSession.shortSaveDir(playerPaths);
-            if (citraShort != null) saveDir = citraShort.toString();
-        }
+        LibretroCore core = null;
+        boolean transferred = false;
         try {
-            LibretroCore core = LibretroCore.load(
+            SessionSaveSetup.prepare(corePath, romPath, playerPaths);
+            String systemDir = pcsx2Session != null
+                    ? pcsx2Session.systemDir().toString()
+                    : playerPaths.systemDir().toString();
+            // Citra uses a short junction to its per-player save directory on Windows.
+            String saveDir = playerPaths.saveDir().toString();
+            if (corePath.getFileName().toString().toLowerCase().contains("citra")) {
+                Path citraShort = CitraSession.shortSaveDir(playerPaths);
+                if (citraShort != null) saveDir = citraShort.toString();
+            }
+            recordPhase.accept("boot.init_core");
+            core = LibretroCore.load(
                     corePath,
                     systemDir,
-                    saveDir);
+                    saveDir,
+                    RetroConsolePaths.coreOptionsDir(),
+                    romPath);
 
-            if (!core.loadGame(romPath)) {
-                core.close();
-                if (pcsx2Session != null) {
-                    Pcsx2MemcardSync.export(pcsx2Session);
-                }
-                return null;
-            }
+            recordPhase.accept("boot.load_game");
+            if (!core.loadGame(romPath)) return null;
 
-            return new LibretroRuntime(core, romPath, playerPaths, pcsx2Session);
+            recordPhase.accept("boot.load_battery");
+            LibretroRuntime runtime = new LibretroRuntime(core, romPath, playerPaths, pcsx2Session);
+            transferred = true;
+            return runtime;
+        } catch (LibretroCore.RenderApiUnavailable e) {
+            throw e;
         } catch (Exception e) {
-            if (pcsx2Session != null) {
-                Pcsx2MemcardSync.export(pcsx2Session);
-            }
             LOGGER.error("Failed to load core {} with ROM {}", corePath, romPath, e);
             return null;
+        } finally {
+            if (!transferred) {
+                try {
+                    if (core != null) {
+                        recordPhase.accept("boot.close_rejected_core");
+                        core.close();
+                    }
+                } catch (Exception e) {
+                    LOGGER.warn("Failed to close core {} after an unsuccessful launch", corePath, e);
+                } finally {
+                    if (pcsx2Session != null) Pcsx2MemcardSync.export(pcsx2Session);
+                }
+            }
         }
     }
 
