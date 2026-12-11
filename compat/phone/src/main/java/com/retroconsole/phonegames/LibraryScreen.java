@@ -115,7 +115,7 @@ final class LibraryScreen extends PhoneScreen {
             onClose();
             return true;
         }
-        if (!panel.contains(point.x(), point.y())) return false;
+        if (!panelVisible() || !panel.contains(point.x(), point.y())) return false;
         status = null;
         dragging = library.mouseClicked(x(point.x()), y(point.y()), button);
         return dragging;
@@ -146,7 +146,7 @@ final class LibraryScreen extends PhoneScreen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
         var point = screenPoint(mouseX, mouseY);
-        return panel.contains(point.x(), point.y()) && library.mouseScrolled(x(point.x()), y(point.y()), horizontal, vertical);
+        return panelVisible() && panel.contains(point.x(), point.y()) && library.mouseScrolled(x(point.x()), y(point.y()), horizontal, vertical);
     }
 
     @Override
@@ -156,7 +156,7 @@ final class LibraryScreen extends PhoneScreen {
             onClose();
             return true;
         }
-        return library.keyPressed(key, scanCode, modifiers);
+        return panelVisible() && library.keyPressed(key, scanCode, modifiers);
     }
 
     @Override
@@ -166,7 +166,7 @@ final class LibraryScreen extends PhoneScreen {
 
     @Override
     public boolean charTyped(char character, int modifiers) {
-        return library.charTyped(character, modifiers);
+        return panelVisible() && library.charTyped(character, modifiers);
     }
 
     private double x(double x) { return (x - panel.x()) / scale; }

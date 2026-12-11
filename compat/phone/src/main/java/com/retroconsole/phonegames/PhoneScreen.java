@@ -8,6 +8,7 @@ import com.retroconsolemedia.api.client.PhoneOrientation;
 import com.retroconsolemedia.client.PhoneHeldPointer;
 import com.retroconsolemedia.client.PhoneOverlayScreen;
 import com.retroconsolemedia.client.PhoneSharedScreen;
+import net.minecraft.Util;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -17,6 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 
 abstract class PhoneScreen extends Screen implements PhoneOverlayScreen, PhoneSharedScreen {
     private static final ResourceLocation HOME_INDICATOR = PhoneGamesModule.id("textures/gui/home_indicator.png");
+    private static final long LAUNCHER_TIMEOUT_MS = 1_500;
     protected final PhoneAppContext phone;
     protected final PhonePad pad = new PhonePad();
     protected PhoneAppWindow.Bounds panel;
@@ -25,6 +27,8 @@ abstract class PhoneScreen extends Screen implements PhoneOverlayScreen, PhoneSh
     private final PhoneCanvas canvas = new PhoneCanvas();
     private int surfaceWidth;
     private int surfaceHeight;
+    private long waitingForLauncherSince = -1;
+    private boolean expandedPanelVisible;
 
     PhoneScreen(Component title, PhoneAppContext phone, boolean handheld, PhoneHeldPointer pointer) {
         super(title);
@@ -72,12 +76,48 @@ abstract class PhoneScreen extends Screen implements PhoneOverlayScreen, PhoneSh
     @Override
     public final void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         if (!handheld) {
-            renderPanel(graphics, mouseX, mouseY, delta);
+            expandedPanelVisible = drawExpandedFrame(graphics, mouseX, mouseY, delta);
+            if (expandedPanelVisible) renderPanel(graphics, mouseX, mouseY, delta);
         } else if (drawsHeldPanel()) {
             var mouse = screenPoint(mouseX, mouseY);
             canvas.render(minecraft, graphics, surfaceWidth, surfaceHeight,
                     target -> renderPanel(target, (int) mouse.x(), (int) mouse.y(), delta));
         }
+    }
+
+    private boolean drawExpandedFrame(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        var home = phone.home();
+        long now = Util.getMillis();
+        if (!(home instanceof PhoneOverlayScreen)
+                || waitingForLauncherSince >= 0 && now - waitingForLauncherSince >= LAUNCHER_TIMEOUT_MS) {
+            phone.window().draw(graphics, width, height);
+            return true;
+        }
+
+        if (phone.window().drawLauncher(graphics, width, height)) {
+            waitingForLauncherSince = -1;
+            drawPhoneIndicators(graphics);
+            return true;
+        }
+
+        if (waitingForLauncherSince < 0) waitingForLauncherSince = now;
+        // Keep the previous launcher visible while Chromium prepares the app frame.
+        // drawLauncher has already dimmed the world, so skip the launcher's duplicate backdrop.
+        var previousFrame = new GuiGraphics(minecraft, graphics.bufferSource()) {
+            @Override
+            public void fill(int left, int top, int right, int bottom, int color) {
+                if (left != 0 || top != 0 || right != width || bottom != height) {
+                    super.fill(left, top, right, bottom, color);
+                }
+            }
+        };
+        home.render(previousFrame, mouseX, mouseY, delta);
+        previousFrame.flush();
+        return false;
+    }
+
+    protected final boolean panelVisible() {
+        return handheld || expandedPanelVisible;
     }
 
     protected void renderPanel(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
@@ -105,10 +145,6 @@ abstract class PhoneScreen extends Screen implements PhoneOverlayScreen, PhoneSh
             graphics.fill(0, panel.bottom(), surfaceWidth, surfaceHeight, theme.background());
             graphics.fill(surfaceWidth / 2 - 19, surfaceHeight - 7,
                     surfaceWidth / 2 + 19, surfaceHeight - 5, theme.mutedText());
-        } else if (phone.home() instanceof PhoneOverlayScreen && phone.window().drawLauncher(graphics, width, height)) {
-            drawPhoneIndicators(graphics);
-        } else {
-            phone.window().draw(graphics, width, height);
         }
         graphics.fill(panel.x(), panel.y(), panel.right(), panel.bottom(), phone.theme().content().background());
     }
