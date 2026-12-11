@@ -42,7 +42,8 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     protected enum View { CARDS, LIST, MANUAL }
 
     protected static final int ITEM_H = 16;
-    protected static final int CARD_H = 88;
+    private static final int CARD_ART_H = 62;
+    protected static final int CARD_H = CARD_ART_H + 32;
 
     // System tab strip of the list view. It scrolls sideways instead of wrapping
     // because a library with a dozen systems would otherwise eat the list height.
@@ -609,17 +610,17 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
         g.fill(x - 1, y - 1, x + w + 1, y + CARD_H + 1, hover ? 0xFF4A5468 : COL_EDGE);
         g.fill(x, y, x + w, y + CARD_H, hover ? COL_HOVER : COL_PANEL_2);
 
-        int artH = CARD_H - 26;
-        g.fill(x, y, x + w, y + artH, dim(s.color, 0.15f));
-        g.fill(x, y + artH, x + w, y + artH + 2, s.color);
+        int footerY = y + CARD_ART_H;
+        g.fill(x, y, x + w, footerY, dim(s.color, 0.15f));
+        g.fill(x, footerY, x + w, footerY + 2, s.color);
 
-        drawText(g, trimText(ModTexts.tab(s), w - 12), x + 6, y + artH + 6, 0xFFFFFFFF);
+        drawText(g, trimText(ModTexts.tab(s), w - 12), x + 6, footerY + 7, 0xFFFFFFFF);
         long played = lib.roms.stream().filter(r -> r.system() == s)
                 .mapToLong(r -> PlayStats.playtimeSec(r.id())).sum();
         String info = games + " " + ModTexts.gamesWord(games)
                 + (hasCore ? "" : ModTexts.s("card.no_core"))
                 + (played > 0 ? "  §8" + PlayStats.formatPlaytime(played) : "");
-        drawText(g, trimText(info, w - 12), x + 6, y + artH + 16, 0xFF9098A0);
+        drawText(g, trimText(info, w - 12), x + 6, footerY + 19, 0xFF9098A0);
     }
 
     protected void renderHero(GuiGraphics g, int mx, int my) {
@@ -670,17 +671,16 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
             int x = 10 + (i % cols) * (cw + 8);
             int y = top + (i / cols) * (CARD_H + 8) - (int) scrollCards;
             if (y + CARD_H < top - 4 || y > height) continue;
-            int artH = CARD_H - 26;
             TextureCache.Tex art = serverLibrary
                     ? ClientArtCache.get(s.folder)
                     : TextureCache.get(ArtGenerator.artDir().resolve(s.folder + ".png"));
             if (art != null) {
-                g.blit(art.location(), x, y, cw, artH, 0f, 0f, art.width(), art.height(), art.width(), art.height());
+                g.blit(art.location(), x, y, cw, CARD_ART_H, 0f, 0f, art.width(), art.height(), art.width(), art.height());
             } else {
-                g.fill(x, y, x + cw, y + artH, dim(s.color, 0.22f));
-                g.fill(x, y + artH - 12, x + cw, y + artH, dim(s.color, 0.35f));
+                g.fill(x, y, x + cw, y + CARD_ART_H, dim(s.color, 0.22f));
+                g.fill(x, y + CARD_ART_H - 12, x + cw, y + CARD_ART_H, dim(s.color, 0.35f));
                 g.pose().pushPose();
-                g.pose().translate(x + cw / 2f, y + artH / 2f - 8, 0);
+                g.pose().translate(x + cw / 2f, y + CARD_ART_H / 2f - 8, 0);
                 g.pose().scale(2f, 2f, 1f);
                 centerText(g, s.badge, 0, 0, 0xFFFFFFFF);
                 g.pose().popPose();
