@@ -246,7 +246,7 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {g.fill(0,0,width,height,0
         g.enableScissor(x+12,top,x+w-12,bottom);
         HelpSection[] sections=helpSections();int total=0;
         for(int col=0;col<columns;col++) {
-            int ty=top-helpScroll;
+            int ty=top+4-helpScroll;
             int first=columns==2?col*2:0,last=columns==2?first+2:sections.length;
             for(int i=first;i<last;i++)ty=helpSection(g,sections[i],x+14+col*(cw+gap),ty,cw);
             total=Math.max(total,ty+helpScroll-top);
@@ -296,7 +296,8 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
         if (popupRoms.isEmpty()) drawText(g, trimText(emptyTabHint(popupSystem), split - x - 24), x + 12, listY + 18, MUTED);
         int dx = split + 10, dw = x+w-10-dx;
         if (selectedRom != null) {
-            g.enableScissor(dx, listY + 4, dx + dw, y + h - 78);
+            // TTF ascenders can extend above the text draw origin.
+            g.enableScissor(dx, listY, dx + dw, y + h - 78);
             int ty = listY + 4, count=0;
             for (var line : font.split(UiTypography.text(selectedRom.displayName()), dw)) {
                 if(count++>=2)break;
