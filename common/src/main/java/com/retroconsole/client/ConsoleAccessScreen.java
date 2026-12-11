@@ -102,13 +102,13 @@ final class ConsoleAccessScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         int x = left(), y = top();
-        graphics.text(font, getTitle(), x, y, 0xFFFFFF);
-        graphics.text(font, ModTexts.c("access.hint"), x, y + 14, 0xC8D0DB);
-        graphics.text(font, ModTexts.c("access.folder"), x, y + 31, 0xFFFFFF);
-        graphics.text(font, ModTexts.c("access.game"), x, y + 66, 0xFFFFFF);
-        graphics.text(font, ModTexts.c("access.core"), x, y + 101, 0xFFFFFF);
+        graphics.text(font, getTitle(), x, y, 0xFFFFFFFF);
+        graphics.text(font, ModTexts.c("access.hint"), x, y + 14, 0xFFC8D0DB);
+        graphics.text(font, ModTexts.c("access.folder"), x, y + 31, 0xFFFFFFFF);
+        graphics.text(font, ModTexts.c("access.game"), x, y + 66, 0xFFFFFFFF);
+        graphics.text(font, ModTexts.c("access.core"), x, y + 101, 0xFFFFFFFF);
         if (status != null) {
-            graphics.textWithWordWrap(font, status, x, y + 166, panelWidth(), 0xFFAA88);
+            graphics.textWithWordWrap(font, status, x, y + 166, panelWidth(), 0xFFFFAA88);
         }
     }
 }

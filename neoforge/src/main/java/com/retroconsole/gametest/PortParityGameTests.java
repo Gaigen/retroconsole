@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.*;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -36,7 +37,9 @@ public final class PortParityGameTests {
             FUNCTIONS.register("parity_visual_keeps_game_data", () -> PortParityGameTests::visualKeepsGameData),
             FUNCTIONS.register("parity_screen_nbt", () -> PortParityGameTests::screenNbt),
             FUNCTIONS.register("parity_power_off_keeps_identity", () -> PortParityGameTests::powerOffKeepsIdentity),
-            FUNCTIONS.register("parity_vanilla_placement_keeps_finish", () -> PortParityGameTests::placementKeepsFinish));
+            FUNCTIONS.register("parity_vanilla_placement_keeps_finish", () -> PortParityGameTests::placementKeepsFinish),
+            FUNCTIONS.register("console_access_round_trip", () -> PortParityGameTests::consoleAccessRoundTrip),
+            FUNCTIONS.register("console_loading_pose", () -> PortParityGameTests::consoleLoadingPose));
     private PortParityGameTests() {}
     public static void register(IEventBus bus) {
         FUNCTIONS.register(bus);
@@ -141,5 +144,74 @@ public final class PortParityGameTests {
                 && placed.getValue(RetroConsoleBlock.STYLE)==ConsoleStyle.HIFI
                 && placed.getValue(RetroConsoleBlock.TONE)==tone, "Vanilla BlockItem placement lost saved style/tone");
         helper.succeed();
+    }
+
+    public static void consoleAccessRoundTrip(GameTestHelper helper) {
+        BlockPos consolePos = new BlockPos(1, 2, 1);
+        BlockPos neighborPos = new BlockPos(2, 2, 1);
+        helper.setBlock(consolePos, ModBlocks.RETRO_CONSOLE);
+        helper.setBlock(neighborPos, ModBlocks.RETRO_CONSOLE);
+        var console = helper.getBlockEntity(consolePos, RetroConsoleBlockEntity.class);
+        var neighbor = helper.getBlockEntity(neighborPos, RetroConsoleBlockEntity.class);
+        UUID id = UUID.randomUUID(), owner = UUID.randomUUID();
+        load(helper, console, consoleTag(id, owner));
+        check(helper, console.access().equals(ConsoleAccess.OPEN), "Old console NBT must allow the full catalog");
+
+        var access = new ConsoleAccess("nes", "", "pinned-core");
+        console.setAccess(access);
+        check(helper, console.getRomId().isEmpty() && id.equals(console.getConsoleId())
+                && owner.equals(console.getOwnerId()), "Applying a rule must stop the excluded game and preserve identity");
+        check(helper, neighbor.access().equals(ConsoleAccess.OPEN), "Rules leaked to the neighboring console");
+        console.selectGame("different-core", "nes/forbidden.nes", owner, false);
+        check(helper, console.getRomId().isEmpty() && !ServerConsoles.isBooting(id),
+                "A launch on a forbidden core reached the emulator");
+
+        var copy = new RetroConsoleBlockEntity(console.getBlockPos(), console.getBlockState());
+        load(helper, copy, console.saveCustomOnly(helper.getLevel().registryAccess()));
+        check(helper, access.equals(copy.access()), "Access rules were lost in the saved block entity");
+        load(helper, copy, console.getUpdateTag(helper.getLevel().registryAccess()));
+        check(helper, access.equals(copy.access()), "Access rules were lost in the client update");
+        console.setAccess(ConsoleAccess.OPEN);
+        load(helper, copy, console.getUpdateTag(helper.getLevel().registryAccess()));
+        check(helper, copy.access().equals(ConsoleAccess.OPEN), "Clearing rules left stale restrictions on the client");
+        helper.succeed();
+    }
+
+    public static void consoleLoadingPose(GameTestHelper helper) {
+        BlockPos relative = new BlockPos(1, 2, 1);
+        BlockPos pos = helper.absolutePos(relative);
+        var level = helper.getLevel();
+        var initial = ModBlocks.RETRO_CONSOLE.defaultBlockState()
+                .setValue(RetroConsoleBlock.STYLE, ConsoleStyle.DISC_DRAWER);
+        helper.setBlock(relative, initial);
+        var console = helper.getBlockEntity(relative, RetroConsoleBlockEntity.class);
+        var player = helper.makeMockPlayer(GameType.CREATIVE);
+        player.setShiftKeyDown(true);
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
+        initial.useItemOn(ItemStack.EMPTY, level, player, InteractionHand.MAIN_HAND, hit);
+        var loading = level.getBlockState(pos);
+        check(helper, loading.getValue(RetroConsoleBlock.STYLE) == ConsoleStyle.CART_RECESS
+                && loading.getValue(RetroConsoleBlock.CONSOLE_STATE) == ConsoleState.LOADING,
+                "Sneak-use did not start the new chassis animation");
+        check(helper, console.getUpdateTag(level.registryAccess()).contains("LoadingPoseUntil")
+                && !console.saveCustomOnly(level.registryAccess()).contains("LoadingPoseUntil"),
+                "Loading should sync to clients without becoming persistent");
+        var outline = loading.getShape(level, pos);
+        helper.runAfterDelay(30, () -> {
+            float progress = console.loadingProgress(0);
+            check(helper, progress > 0.4f && progress < 0.7f,
+                    "Expected an intermediate loading pose, got " + progress);
+            check(helper, level.getBlockState(pos).getValue(RetroConsoleBlock.CONSOLE_STATE) == ConsoleState.LOADING,
+                    "The chassis left the loading state too early");
+        });
+        helper.runAfterDelay(65, () -> {
+            var off = level.getBlockState(pos);
+            check(helper, off.getValue(RetroConsoleBlock.CONSOLE_STATE) == ConsoleState.OFF
+                    && Shapes.equal(outline, off.getShape(level, pos)),
+                    "Animation did not return to off with the same outline");
+            check(helper, !console.getUpdateTag(level.registryAccess()).contains("LoadingPoseUntil"),
+                    "Expired animation is still sent to clients");
+            helper.succeed();
+        });
     }
 }
