@@ -8,7 +8,7 @@
 
 NeoForge and Fabric mod for **Minecraft 1.21.1** that runs [libretro](https://www.libretro.com/) cores inside the game. Place a console block in the world, pick a game from the built-in library UI, and play on an in-world TV screen or in a fullscreen viewer.
 
-**Version:** 0.4.0-beta.1
+**Version:** 0.4.0
 
 ## Console access and phone play
 
@@ -24,8 +24,8 @@ Pre-built JARs: **[GitHub Releases](https://github.com/Gaigen/retroconsole/relea
 
 | Loader | File |
 |--------|------|
-| NeoForge | `retroconsole-0.4.0-beta.1+1.21.1-neoforge.jar` |
-| Fabric | `retroconsole-0.4.0-beta.1+1.21.1-fabric.jar` (needs Fabric API) |
+| NeoForge | `retroconsole-0.4.0+1.21.1-neoforge.jar` |
+| Fabric | `retroconsole-0.4.0+1.21.1-fabric.jar` (needs Fabric API) |
 
 Requirements: Minecraft **1.21.1**, NeoForge **21.1.x** or Fabric Loader **0.16+**, Java **21**. The mod does **not** include libretro cores, BIOS, or ROMs. Both loaders read the same `config/retroconsole.json`, so settings carry over between them.
 
@@ -540,8 +540,8 @@ In the **library** UI: arrow keys navigate, Enter launches, right-click toggles 
 
 Outputs:
 
-- `neoforge/build/libs/retroconsole-0.4.0-beta.1+1.21.1-neoforge.jar`
-- `fabric/build/libs/retroconsole-0.4.0-beta.1+1.21.1-fabric.jar`
+- `neoforge/build/libs/retroconsole-0.4.0+1.21.1-neoforge.jar`
+- `fabric/build/libs/retroconsole-0.4.0+1.21.1-fabric.jar`
 
 To rebuild the headless GL library, use `./gradlew :neoforge:copyHeadlessGLToResources`
 with the platform C compiler. Linux also requires EGL/OpenGL development headers.
