@@ -8,7 +8,13 @@
 
 NeoForge and Fabric mod for **Minecraft 26.1.2** (the All the Mods 11 target) that runs [libretro](https://www.libretro.com/) cores inside the game. Place a console block in the world, pick a game from the built-in library UI, and play on an in-world TV screen or in a fullscreen viewer.
 
-**Version:** 0.4.0-beta.1
+**Version:** 0.4.0
+
+## Pocket Slate Games
+
+Install [Pocket Slate 0.1.0-chromium.35](https://github.com/Gaigen/pocket-slate/releases) or newer for your Minecraft version and loader to get **Games** in the phone launcher. Games uses your local RetroConsole library, installed cores and save files. It works in the expanded phone view and with the phone held in both hands.
+
+To build with a local Pocket Slate JAR, pass `-PphoneFabricJar=<path>` for Fabric or `-PphoneNeoForgeJar=<path>` for the other loader.
 
 ## Download
 
@@ -16,12 +22,12 @@ To test this version, build the JARs locally or use matching test builds. Publis
 
 | Loader | File |
 |--------|------|
-| NeoForge | `retroconsole-0.4.0-beta.1+26.1.2-neoforge.jar` |
-| Fabric | `retroconsole-0.4.0-beta.1+26.1.2-fabric.jar` (needs Fabric API) |
+| NeoForge | `retroconsole-0.4.0+26.1.2-neoforge.jar` |
+| Fabric | `retroconsole-0.4.0+26.1.2-fabric.jar` (needs Fabric API) |
 
 Requirements: Minecraft **26.1.2**, NeoForge **26.1.2.124** or Fabric Loader **0.20.1+** with **Fabric API 0.145.1+26.1**, Java **25**. The mod does **not** include libretro cores, BIOS, or ROMs. Both loaders read the same `config/retroconsole.json`, so settings carry over between them.
 
-## What's new in 0.4.0-beta.1
+## What's new in 0.4.0
 
 - Six cartridge and disc console styles with smooth loading animations and an outline that stays fixed while the mechanism moves.
 - A cabinet CRT option for single and linked screens, plus three gamepad designs.
@@ -553,8 +559,8 @@ In the **library** UI: arrow keys navigate, Enter launches, right-click toggles 
 
 Outputs:
 
-- `neoforge/build/libs/retroconsole-0.4.0-beta.1+26.1.2-neoforge.jar`
-- `fabric/build/libs/retroconsole-0.4.0-beta.1+26.1.2-fabric.jar`
+- `neoforge/build/libs/retroconsole-0.4.0+26.1.2-neoforge.jar`
+- `fabric/build/libs/retroconsole-0.4.0+26.1.2-fabric.jar`
 
 `verifyDistribution` unzips both jars, asserts the loader metadata, the shared classes, the blockstates, the recipes and the natives are present, then walks every model an item or blockstate points at and requires it — together with each `parent` and every texture along the chain — to be inside the jar. Run it locally before tagging: the release workflow only calls `build`, so this is the gate that stops a renamed or missing model from shipping. The release workflow builds the Linux `.so` and the Windows `.dll` helper first, then both jars with the same tasks.
 
