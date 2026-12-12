@@ -1,11 +1,12 @@
 package com.retroconsole.client.input;
 
-import com.retroconsole.bridge.LibretroBridge;
 import com.retroconsole.config.RetroSettings;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWGamepadState;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
 
 /**
  * Polls the first connected GLFW gamepad and feeds RetroInputSender —
@@ -17,17 +18,58 @@ import org.slf4j.LoggerFactory;
  * reset() in onClose()/removed().
  */
 public final class GamepadPoller {
+    public record Device(int id, String name) {}
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GamepadPoller.class);
 
     private final RetroInputSender input;
     private final GLFWGamepadState state = GLFWGamepadState.create(); // BufferUtils-backed, GC-managed
-    private final boolean[] down = new boolean[32]; // retro ids 0..20 fit
+    private GamepadProfile profile;
+    private String coreId;
     private int jid = -1;
     private boolean anyActive;
+    private boolean loggedDeviceScan;
 
-    public GamepadPoller(RetroInputSender input) {
+    public GamepadPoller(RetroInputSender input, String coreId) {
         this.input = input;
+        setCore(coreId);
+    }
+
+    public void setCore(String id) {
+        String next = id != null ? id : "";
+        if (next.equals(coreId)) return;
+        reset();
+        coreId = next;
+        profile = GamepadProfile.forCore(next);
+    }
+
+    public String coreId() { return coreId; }
+    public GamepadProfile profile() { return profile; }
+
+    public void reloadProfile() {
+        reset();
+        profile = GamepadProfile.forCore(coreId);
+    }
+
+    public void bindButton(int physical, int target) throws IOException {
+        profile = profile.saveButton(physical, target);
+    }
+
+    public void bindAxis(int output, GamepadProfile.Axis binding) throws IOException {
+        profile = profile.saveAxis(output, binding);
+    }
+
+    public Device device() {
+        int pad = findGamepad();
+        String name = pad < 0 ? null : GLFW.glfwGetGamepadName(pad);
+        return name == null ? null : new Device(pad, name);
+    }
+
+    /** Samples the physical device without sending input to the emulation session. */
+    public boolean capture(int expectedId, GamepadCapture capture) {
+        if (findGamepad() != expectedId || !GLFW.glfwGetGamepadState(expectedId, state)) return false;
+        capture.sample(button -> state.buttons(button) == GLFW.GLFW_PRESS, state::axes);
+        return true;
     }
 
     /** Call once per client tick while the console screen is open. */
@@ -42,51 +84,27 @@ public final class GamepadPoller {
             return;
         }
 
-        // Digital buttons (GLFW already normalized any pad to the standard layout).
-        for (GamepadMapping.Entry e : GamepadMapping.BUTTONS) {
-            setButton(e.retroId(), state.buttons(e.glfwButton()) == GLFW.GLFW_PRESS);
-        }
-
-        // Analog triggers -> digital L2/R2.
-        float threshold = (float) RetroSettings.gamepadTriggerThreshold();
-        setButton(LibretroBridge.RETRO_DEVICE_ID_JOYPAD_L2,
-                GamepadMapping.normalizeTrigger(state.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_TRIGGER)) >= threshold);
-        setButton(LibretroBridge.RETRO_DEVICE_ID_JOYPAD_R2,
-                GamepadMapping.normalizeTrigger(state.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER)) >= threshold);
-
-        // Sticks -> real RETRO_DEVICE_ANALOG axes (PSP/Dreamcast/3DS work natively).
-        double dz = RetroSettings.gamepadDeadzone();
-        short[] left = GamepadMapping.applyDeadzone(
-                state.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_X),
-                state.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_Y), dz);
-        short[] right = GamepadMapping.applyDeadzone(
-                state.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_X),
-                state.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_Y), dz);
-        input.setGamepadAnalog(left[0], left[1], right[0], right[1]);
+        var sample = profile.sample(button -> state.buttons(button) == GLFW.GLFW_PRESS, state::axes,
+                RetroSettings.gamepadDeadzone(), RetroSettings.gamepadTriggerThreshold());
+        input.setGamepadButtons(sample.buttons(), sample.triggerButtons(), sample.lt(), sample.rt());
+        input.setGamepadAnalog(sample.lx(), sample.ly(), sample.rx(), sample.ry());
         anyActive = true;
     }
 
     /** Release everything this poller pressed; idempotent. */
     public void reset() {
         if (!anyActive && jid < 0) return;
-        for (int id = 0; id < down.length; id++) {
-            if (down[id]) {
-                down[id] = false;
-                input.sendButton(id, false);
-            }
-        }
+        input.setGamepadButtons(0, 0, (short) 0, (short) 0);
         input.setGamepadAnalog((short) 0, (short) 0, (short) 0, (short) 0);
         anyActive = false;
         jid = -1;
     }
 
-    private void setButton(int retroId, boolean pressed) {
-        if (retroId < 0 || retroId >= down.length || down[retroId] == pressed) return;
-        down[retroId] = pressed;
-        input.sendButton(retroId, pressed);
-    }
-
     private int findGamepad() {
+        if (!loggedDeviceScan && RetroSettings.verboseLogs()) {
+            logConnectedDevices();
+            loggedDeviceScan = true;
+        }
         if (jid >= 0 && GLFW.glfwJoystickPresent(jid) && GLFW.glfwJoystickIsGamepad(jid)) {
             return jid;
         }
@@ -94,11 +112,23 @@ public final class GamepadPoller {
         for (int j = GLFW.GLFW_JOYSTICK_1; j <= GLFW.GLFW_JOYSTICK_LAST; j++) {
             if (GLFW.glfwJoystickPresent(j) && GLFW.glfwJoystickIsGamepad(j)) {
                 jid = j;
-                LOGGER.info("[retroconsole] gamepad connected: jid={} name={}",
-                        j, GLFW.glfwGetGamepadName(j));
+                LOGGER.info("[retroconsole] gamepad connected: jid={} name={} guid={}",
+                        j, GLFW.glfwGetGamepadName(j), GLFW.glfwGetJoystickGUID(j));
                 return j;
             }
         }
         return -1;
+    }
+
+    private static void logConnectedDevices() {
+        int count = 0;
+        for (int joystick = GLFW.GLFW_JOYSTICK_1; joystick <= GLFW.GLFW_JOYSTICK_LAST; joystick++) {
+            if (!GLFW.glfwJoystickPresent(joystick)) continue;
+            count++;
+            LOGGER.info("[retroconsole] GLFW joystick: jid={} name={} guid={} gamepadMapping={}",
+                    joystick, GLFW.glfwGetJoystickName(joystick), GLFW.glfwGetJoystickGUID(joystick),
+                    GLFW.glfwJoystickIsGamepad(joystick));
+        }
+        LOGGER.info("[retroconsole] GLFW reports {} connected joystick(s)", count);
     }
 }

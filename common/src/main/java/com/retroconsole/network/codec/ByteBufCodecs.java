@@ -18,6 +18,26 @@ public final class ByteBufCodecs {
  public static final StreamCodec<ByteBuf,Long> VAR_LONG=codec(FriendlyByteBuf::readVarLong,(b,v)->b.writeVarLong(v));
  public static final StreamCodec<ByteBuf,BlockPos> BLOCK_POS=codec(FriendlyByteBuf::readBlockPos,(b,v)->b.writeBlockPos(v));
  public static final StreamCodec<ByteBuf,byte[]> BYTE_ARRAY=byteArray(1048576);
+ public static <E extends Enum<E>> StreamCodec<ByteBuf,E> enumValue(E[] values) {
+  return codec(b -> {
+   int id = b.readVarInt();
+   if (id < 0 || id >= values.length) throw new DecoderException("Invalid enum ordinal: " + id);
+   return values[id];
+  }, (b, value) -> b.writeVarInt(value.ordinal()));
+ }
+ public static <T> StreamCodec<ByteBuf,List<T>> list(StreamCodec<ByteBuf,T> element, int max) {
+  return codec(b -> {
+   int size = b.readVarInt();
+   if (size < 0 || size > max) throw new DecoderException("Invalid list size: " + size);
+   List<T> values = new ArrayList<>(size);
+   for (int i = 0; i < size; i++) values.add(element.decode(b));
+   return List.copyOf(values);
+  }, (b, values) -> {
+   if (values.size() > max) throw new EncoderException("List exceeds " + max);
+   b.writeVarInt(values.size());
+   for (T value : values) element.encode(b, value);
+  });
+ }
  public static StreamCodec<ByteBuf,String> stringUtf8(int max){return codec(b->b.readUtf(max),(b,v)->b.writeUtf(v,max));}
  public static StreamCodec<ByteBuf,byte[]> byteArray(int max){return codec(b->{int n=b.readVarInt();if(n<0||n>max||n>b.readableBytes())throw new DecoderException("Invalid byte array length: "+n);byte[] bytes=new byte[n];b.readBytes(bytes);return bytes;},(b,v)->{if(v.length>max)throw new EncoderException("Byte array exceeds "+max);b.writeByteArray(v);});}
  public static <T,C extends Collection<T>> StreamCodec<ByteBuf,C> collection(IntFunction<C> factory,StreamCodec<ByteBuf,T> element){

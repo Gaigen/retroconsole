@@ -22,14 +22,33 @@ sourceSets.main {
  java.srcDir project(':common').file('src/main/java')
  resources.srcDir project(':common').file('src/main/resources')
  resources.srcDir project(':common').file('src/generated/resources')
+ java.srcDir rootProject.file('compat/phone/src/main/java')
+ resources.srcDir rootProject.file('compat/phone/src/main/resources')
 }
-repositories { mavenCentral() }
+repositories {
+ mavenCentral()
+ ivy {
+  name = 'PocketSlateReleases'
+  url = uri('https://github.com/Gaigen/pocket-slate/releases/download')
+  patternLayout {
+   artifact "v[revision]-mc${minecraft_version}/pocket-slate-[revision]+${minecraft_version}-forge.jar"
+  }
+  metadataSources { artifact() }
+  content { includeModule('com.gaigen', 'pocket-slate') }
+ }
+}
+def pocketSlateJar = providers.gradleProperty('phoneForgeJar')
+def pocketSlate = pocketSlateJar.isPresent()
+        ? files(rootProject.file(pocketSlateJar.get()))
+        : "com.gaigen:pocket-slate:${pocket_slate_version}"
+
 dependencies {
+ compileOnly pocketSlate
  minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
  implementation 'net.java.dev.jna:jna:5.12.1'
 }
 processResources {
- def props = [minecraft_version_range:minecraft_version_range,forge_version_range:'[47,)',loader_version_range:'[47,)',mod_id:mod_id,mod_name:mod_name,mod_license:mod_license,mod_version:mod_version,mod_authors:mod_authors,mod_description:mod_description]
+ def props = [minecraft_version_range:minecraft_version_range,forge_version_range:'[47,)',loader_version_range:'[47,)',mod_id:mod_id,mod_name:mod_name,mod_license:mod_license,mod_version:mod_version,mod_authors:mod_authors,mod_description:mod_description,pocket_slate_version:pocket_slate_version]
  inputs.properties props
  filesMatching('META-INF/mods.toml') { expand props }
 }

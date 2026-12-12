@@ -1,0 +1,7 @@
+{
+  "parent": "retroconsole:block/console/disc_drawer/inserting",
+  "textures": {
+    "atlas": "retroconsole:block/console/disc_drawer/lavender",
+    "power": "retroconsole:block/console/led_loading"
+  }
+}

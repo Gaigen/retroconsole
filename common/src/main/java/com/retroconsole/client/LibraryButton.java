@@ -40,15 +40,24 @@ public final class LibraryButton extends Button {
             return;
         }
         var font = Minecraft.getInstance().font;
-        // 1.21.1 native scrolling helper preserves long translations; scoped font disables shadow.
+        // The native scrolling helper preserves long translations; the scoped font disables shadow.
         var label = UiTypography.text(getMessage()).copy().withStyle(s -> s.withColor(
                 !active ? 0xFF8991A0 : primary ? 0xFF171C2B : 0xFFE8EAF0));
         int color=!active?0xFF8991A0:primary?0xFF171C2B:0xFFE8EAF0;
+        float textY = UiTypography.textY(y, h);
         if(font.width(label)>w-8) {
             if(scrollingFont==null)scrollingFont=UiTypography.editingFont(font);
-            // Shift both bounds together so short and scrolling labels share the same baseline.
-            renderScrollingString(g,scrollingFont,label,x+4,y+3,x+w-4,y+h+1,color);
-        } else g.drawString(font,label,x+(w-font.width(label))/2,UiTypography.buttonTextY(y,h),color,false);
+            int nativeTextY = (2 * y + h - font.lineHeight) / 2 + 1;
+            g.pose().pushPose();
+            try {
+                g.pose().translate(0, textY - nativeTextY, 0);
+                renderScrollingString(g, scrollingFont, label, x + 4, y, x + w - 4, y + h, color);
+            } finally {
+                g.pose().popPose();
+            }
+        } else {
+            UiTypography.drawAtY(g, font, label, x + (w - font.width(label)) / 2, textY, color);
+        }
     }
 
     static final class Builder extends Button.Builder {

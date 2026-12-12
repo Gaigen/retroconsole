@@ -30,13 +30,21 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Install native build dependencies
-        run: sudo apt-get update && sudo apt-get install -y libegl-dev libgl-dev
+        run: sudo apt-get update && sudo apt-get install -y libegl-dev libgl-dev libvulkan-dev nasm
       - name: Build Linux native
         run: bash forge/build_headless_gl.sh
+      - name: Build Linux frame compressor
+        run: |
+          bash scripts/build-libdeflate.sh linux
+          bash scripts/build-turbojpeg.sh linux
       - uses: actions/upload-artifact@v4
         with:
           name: native-linux
-          path: common/src/main/resources/natives/libheadless_gl.so
+          path: |
+            common/src/main/resources/natives/libheadless_gl.so
+            common/src/main/resources/natives/libheadless_vulkan.so
+            common/src/main/resources/natives/libdeflate.so
+            common/src/main/resources/natives/libturbojpeg.so
           if-no-files-found: error
 
   native-windows:
@@ -48,16 +56,25 @@ jobs:
         with:
           msystem: MINGW64
           update: true
-          install: mingw-w64-x86_64-gcc
+          install: >-
+            mingw-w64-x86_64-gcc mingw-w64-x86_64-vulkan-headers
+            mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-nasm
       - name: Build Windows native
         shell: msys2 {0}
         run: |
           mkdir -p common/src/main/resources/natives
           gcc -shared -O2 -static -o common/src/main/resources/natives/libheadless_gl.dll forge/headless_gl_win.c -lopengl32 -lgdi32 -luser32
+          gcc -shared -O3 -static -o common/src/main/resources/natives/libheadless_vulkan.dll common/src/main/native/headless_vulkan.c
+          bash scripts/build-libdeflate.sh windows
+          bash scripts/build-turbojpeg.sh windows
       - uses: actions/upload-artifact@v4
         with:
           name: native-windows
-          path: common/src/main/resources/natives/libheadless_gl.dll
+          path: |
+            common/src/main/resources/natives/libheadless_gl.dll
+            common/src/main/resources/natives/libheadless_vulkan.dll
+            common/src/main/resources/natives/libdeflate.dll
+            common/src/main/resources/natives/libturbojpeg.dll
           if-no-files-found: error
 
   build:
@@ -75,8 +92,8 @@ jobs:
       - name: Install native libraries
         run: |
           mkdir -p common/src/main/resources/natives
-          cp natives-out/native-linux/libheadless_gl.so common/src/main/resources/natives/
-          cp natives-out/native-windows/libheadless_gl.dll common/src/main/resources/natives/
+          cp natives-out/native-linux/*.so common/src/main/resources/natives/
+          cp natives-out/native-windows/*.dll common/src/main/resources/natives/
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

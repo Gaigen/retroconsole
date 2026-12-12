@@ -22,3 +22,10 @@ mandatory=true
 versionRange="${minecraft_version_range}"
 ordering="NONE"
 side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="retroconsole_media"
+mandatory=false
+versionRange="[${pocket_slate_version},)"
+ordering="AFTER"
+side="CLIENT"

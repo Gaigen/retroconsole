@@ -13,11 +13,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.zip.ZipFile;
 
 /** Library: scans cores and games, filters junk, detects systems. */
 public final class RomLibrary {
+
+    private static final Pattern PS_DISC_BOOT = Pattern.compile("(?im)^\\h*(BOOT2|BOOT)\\h*=\\h*cdrom0?:");
 
     public static Path coresDir() { return RetroConsolePaths.coresDir(); }
     public static Path romsDir()  { return RetroConsolePaths.romsDir(); }
@@ -255,7 +258,7 @@ public final class RomLibrary {
         if (ext.equals(".chd")) {
             sys = sniffChd(file);
         } else if (ext.equals(".iso")) {
-            sys = sniffIso(file, size);
+            sys = GameSystem.byId(sniffIso(file));
         }
         if (sys == null || sys == GameSystem.OTHER) {
             Path target = ext.equals(".cue") ? firstDataTrackOf(file) : file;
@@ -267,11 +270,17 @@ public final class RomLibrary {
         return sys;
     }
 
+    public static boolean isPs2Iso(Path file) {
+        return file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".iso")
+                && "PS2".equals(sniffIso(file));
+    }
+
     /** ISO9660 layout: locate SYSTEM.CNF / PSP_GAME by LBA. */
-    private static GameSystem sniffIso(Path iso, long size) {
+    private static String sniffIso(Path iso) {
         try (SeekableByteChannel ch = Files.newByteChannel(iso)) {
             ByteBuffer pvd = readAt(ch, 0x8000, 2048);
-            if (pvd == null || !ascii(pvd, 1, 5).equals("CD001")) return null;
+            if (pvd == null || pvd.limit() < 170 || pvd.get(0) != 1
+                    || !ascii(pvd, 1, 5).equals("CD001")) return null;
             pvd.order(ByteOrder.LITTLE_ENDIAN);
             long rootLba = Integer.toUnsignedLong(pvd.getInt(158));
             int rootLen  = pvd.getInt(166);
@@ -282,16 +291,18 @@ public final class RomLibrary {
             while (pos < dir.limit() - 34) {
                 int len = dir.get(pos) & 0xFF;
                 if (len == 0) { pos = (pos / 2048 + 1) * 2048; continue; }
+                if (len < 34 || len > dir.limit() - pos) return null;
                 int nameLen = dir.get(pos + 32) & 0xFF;
-                String name = ascii(dir, pos + 33, Math.min(nameLen, 16));
-                if (name.startsWith("PSP_GAME")) return GameSystem.byId("PSP");
-                if (name.startsWith("SYSTEM.CNF")) {
+                if (nameLen > len - 33) return null;
+                String name = ascii(dir, pos + 33, nameLen);
+                if (name.equals("PSP_GAME")) return "PSP";
+                if (name.equals("SYSTEM.CNF") || name.startsWith("SYSTEM.CNF;")) {
                     long lba = Integer.toUnsignedLong(dir.getInt(pos + 2));
-                    ByteBuffer cnf = readAt(ch, lba * 2048, 2048);
+                    int cnfLen = dir.getInt(pos + 10);
+                    ByteBuffer cnf = readAt(ch, lba * 2048, Math.min(cnfLen, 2048));
                     if (cnf != null) {
-                        String s = ascii(cnf, 0, cnf.limit());
-                        if (s.contains("BOOT2")) return GameSystem.byId("PS2");
-                        if (s.contains("BOOT"))  return GameSystem.byId("PS1");
+                        var boot = PS_DISC_BOOT.matcher(ascii(cnf, 0, cnf.limit()));
+                        if (boot.find()) return boot.group(1).equalsIgnoreCase("BOOT2") ? "PS2" : "PS1";
                     }
                 }
                 pos += len;

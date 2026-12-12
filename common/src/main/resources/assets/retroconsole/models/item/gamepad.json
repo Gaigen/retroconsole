@@ -48,6 +48,60 @@
         "custom_model_data": 8
       },
       "model": "retroconsole:item/gamepad/grip_lavender"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9
+      },
+      "model": "retroconsole:item/gamepad/two_button/cream"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 10
+      },
+      "model": "retroconsole:item/gamepad/two_button/graphite"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 11
+      },
+      "model": "retroconsole:item/gamepad/two_button/lavender"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 12
+      },
+      "model": "retroconsole:item/gamepad/stepped/cream"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 13
+      },
+      "model": "retroconsole:item/gamepad/stepped/graphite"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 14
+      },
+      "model": "retroconsole:item/gamepad/stepped/lavender"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 15
+      },
+      "model": "retroconsole:item/gamepad/short_grip/cream"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 16
+      },
+      "model": "retroconsole:item/gamepad/short_grip/graphite"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 17
+      },
+      "model": "retroconsole:item/gamepad/short_grip/lavender"
     }
   ]
 }

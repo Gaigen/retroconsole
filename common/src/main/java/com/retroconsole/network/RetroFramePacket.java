@@ -1,9 +1,14 @@
 package com.retroconsole.network;
 
+import com.retroconsole.platform.OsUtil;
+import com.sun.jna.Library;
+import com.sun.jna.Native;
+import com.sun.jna.Pointer;
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.FriendlyByteBuf;
 import com.retroconsole.network.codec.StreamCodec;
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.UUID;
 import java.util.zip.DataFormatException;
@@ -44,8 +49,10 @@ public record RetroFramePacket(
     private static final ThreadLocal<byte[]> DEFLATE_OUT =
             ThreadLocal.withInitial(() -> new byte[0]);
 
-    public static final StreamCodec<ByteBuf, RetroFramePacket> STREAM_CODEC =
-            new StreamCodec<>() {
+    public static final StreamCodec<ByteBuf, RetroFramePacket> STREAM_CODEC = streamCodec(Integer.MAX_VALUE);
+
+    static StreamCodec<ByteBuf, RetroFramePacket> streamCodec(int maxCompressedBytes) {
+        return new StreamCodec<>() {
                 @Override
                 public RetroFramePacket decode(ByteBuf buf) {
                     FriendlyByteBuf fbb = new FriendlyByteBuf(buf);
@@ -58,7 +65,7 @@ public record RetroFramePacket(
                     int length = fbb.readVarInt();
                     // BUGFIX: previously new byte[length] without bounds — malicious or corrupt
                     // packets could request gigabyte allocations.
-                    long max = (long) width * height * 3 + 1024;
+                    long max = Math.min(maxCompressedBytes, (long) width * height * 3 + 1024);
                     if (length < 0 || length > max || length > fbb.readableBytes()) {
                         throw new DecoderException("Bad frame payload length " + length);
                     }
@@ -77,12 +84,17 @@ public record RetroFramePacket(
                     fbb.writeBytes(pkt.compressedFrame);
                 }
             };
+    }
 
     /**
      * Create a RetroFramePacket from an ARGB int[] frame buffer.
      * Strips alpha channel (RGB, 3 bytes/pixel) and compresses with Deflater at BEST_SPEED.
      */
     public static RetroFramePacket create(UUID consoleId, int[] frame, int width, int height) {
+        return create(consoleId, frame, width, height, null);
+    }
+
+    private static RetroFramePacket create(UUID consoleId, int[] frame, int width, int height, Pointer compressor) {
         int pixelCount = width * height;
         if (pixelCount <= 0 || frame.length < pixelCount) {
             return new RetroFramePacket(consoleId, width, height, new byte[0]);
@@ -95,8 +107,45 @@ public record RetroFramePacket(
             rgb[base + 1] = (byte) ((argb >> 8) & 0xFF);  // G
             rgb[base + 2] = (byte) (argb & 0xFF);         // B
         }
-        byte[] compressed = compress(rgb, pixelCount * 3);
+        byte[] compressed = compress(rgb, pixelCount * 3, compressor);
         return new RetroFramePacket(consoleId, width, height, compressed);
+    }
+
+    /** One compressor per sender thread. Its output uses the existing zlib packet format. */
+    public static final class Encoder implements AutoCloseable {
+        private Pointer compressor = FastDeflate.API == null ? null : FastDeflate.API.libdeflate_alloc_compressor(1);
+
+        public RetroFramePacket encode(UUID consoleId, int[] frame, int width, int height) {
+            return create(consoleId, frame, width, height, compressor);
+        }
+
+        @Override public void close() {
+            if (compressor != null) {
+                FastDeflate.API.libdeflate_free_compressor(compressor);
+                compressor = null;
+            }
+        }
+    }
+
+    public interface DeflateLibrary extends Library {
+        Pointer libdeflate_alloc_compressor(int level);
+        long libdeflate_zlib_compress(Pointer compressor, byte[] input, long inputSize, byte[] output, long outputSize);
+        void libdeflate_free_compressor(Pointer compressor);
+    }
+
+    private static final class FastDeflate {
+        private static final DeflateLibrary API = load();
+
+        private static DeflateLibrary load() {
+            if (Native.SIZE_T_SIZE != Long.BYTES) return null;
+            try {
+                var file = Native.extractFromResourcePath("/natives/libdeflate." + OsUtil.nativeLibExt(),
+                        RetroFramePacket.class.getClassLoader());
+                return Native.load(file.getAbsolutePath(), DeflateLibrary.class);
+            } catch (IOException | LinkageError e) {
+                return null;
+            }
+        }
     }
 
     /**
@@ -153,11 +202,7 @@ public record RetroFramePacket(
      * network layer encodes it later, on another thread. At 60 fps this saves
      * a 100-300 KB ByteArrayOutputStream + toByteArray() per frame.
      */
-    private static byte[] compress(byte[] data, int len) {
-        Deflater deflater = DEFLATER.get();
-        deflater.reset();
-        deflater.setInput(data, 0, len);
-        deflater.finish();
+    private static byte[] compress(byte[] data, int len, Pointer compressor) {
         // zlib worst case on incompressible input is len + len/1000 + 6; grow on
         // demand so a pathological frame cannot truncate.
         byte[] out = DEFLATE_OUT.get();
@@ -166,6 +211,14 @@ public record RetroFramePacket(
             out = new byte[cap];
             DEFLATE_OUT.set(out);
         }
+        if (compressor != null) {
+            long size = FastDeflate.API.libdeflate_zlib_compress(compressor, data, len, out, out.length);
+            if (size > 0) return Arrays.copyOf(out, (int) size);
+        }
+        Deflater deflater = DEFLATER.get();
+        deflater.reset();
+        deflater.setInput(data, 0, len);
+        deflater.finish();
         int written = 0;
         while (!deflater.finished()) {
             if (written == out.length) {

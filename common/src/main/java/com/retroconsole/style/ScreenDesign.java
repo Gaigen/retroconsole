@@ -24,7 +24,9 @@ public enum ScreenDesign implements StringRepresentable {
     /** Frameless front: the whole face is the picture, only a 2-unit body behind. */
     EDGE("edge", 2.0f, 0.0f, 0.0f, 0.0625f),
     /** Frameless front on a full block: the same face, the body filling the cube. */
-    SOLID("solid", 16.0f, 0.0f, 0.0f, 0.0625f);
+    SOLID("solid", 16.0f, 0.0f, 0.0f, 0.0625f),
+    /** Stepped CRT cabinet with a smoked inner frame and amber standby lamp. */
+    CABINET("cabinet", 14.0f, 1.5f, 2.5f, 0.5f);
 
     private final String name;
     private final float depth;

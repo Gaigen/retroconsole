@@ -1,6 +1,7 @@
 package com.retroconsole.block;
 
 import com.retroconsole.bridge.LibretroCore;
+import com.retroconsole.platform.RetroConsolePaths;
 import com.retroconsole.reg.ModBlockEntities;
 import com.retroconsole.server.ServerConsoles;
 import net.minecraft.core.BlockPos;
@@ -13,6 +14,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
+import net.minecraft.util.Mth;
+
 import java.util.UUID;
 
 public class RetroConsoleBlockEntity extends BlockEntity {
@@ -22,7 +25,11 @@ public class RetroConsoleBlockEntity extends BlockEntity {
     private String romId = "";
     private String coreName = "";
     private UUID ownerId;
+    private ConsoleAccess access = ConsoleAccess.OPEN;
+    private static final long LOADING_POSE_TICKS = 60;
+
     private boolean pendingLoadAuto;
+    private long loadingPoseUntil;
 
     public RetroConsoleBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RETRO_CONSOLE_BE, pos, state);
@@ -73,6 +80,7 @@ public class RetroConsoleBlockEntity extends BlockEntity {
     public void setRomId(String romId) {
         String old = this.romId;
         this.romId = romId;
+        if (romId.isEmpty()) loadingPoseUntil = 0;
         setChanged();
         if (level != null && !level.isClientSide()) {
             syncBlockEntityToClients();
@@ -105,12 +113,33 @@ public class RetroConsoleBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    public ConsoleAccess access() {
+        return access;
+    }
+
+    public void setAccess(ConsoleAccess access) {
+        if (!(level instanceof ServerLevel) || this.access.equals(access)) return;
+        this.access = access;
+        setChanged();
+        if (!romId.isEmpty() && !isLaunchAllowed(coreName, romId)) {
+            powerOff();
+        } else {
+            syncBlockEntityToClients();
+        }
+    }
+
+    public boolean isLaunchAllowed(String coreName, String romId) {
+        return access.allowsCore(coreName) && RetroConsolePaths.matchesAccess(access, romId);
+    }
+
     public void selectGame(String coreName, String romId, UUID ownerId, boolean loadAuto) {
         if (level == null || level.isClientSide()) return;
+        if (!romId.isEmpty() && !isLaunchAllowed(coreName, romId)) return;
         this.ownerId = ownerId;
         this.coreName = coreName;
         this.pendingLoadAuto = loadAuto;
         this.romId = romId;
+        if (romId.isEmpty()) loadingPoseUntil = 0;
         setChanged();
         syncBlockEntityToClients();
         if (romId.isEmpty()) {
@@ -136,9 +165,31 @@ public class RetroConsoleBlockEntity extends BlockEntity {
         return id != null ? ServerConsoles.getCore(id) : null;
     }
 
+    /** Show the loading pose independently of how quickly the native core boots. */
+    void showLoadingPose() {
+        if (level != null && !level.isClientSide()
+                && getBlockState().getValue(RetroConsoleBlock.STYLE).hasLoadingPose()) {
+            loadingPoseUntil = level.getGameTime() + LOADING_POSE_TICKS;
+            syncBlockEntityToClients();
+        }
+    }
+
+    boolean isShowingLoadingPose() {
+        return level != null && level.getGameTime() < loadingPoseUntil
+                && getBlockState().getValue(RetroConsoleBlock.STYLE).hasLoadingPose();
+    }
+
+    public float loadingProgress(float partialTick) {
+        if (level == null || loadingPoseUntil == 0) return 1.0f;
+        float remaining = loadingPoseUntil - level.getGameTime() - partialTick;
+        return Mth.clamp(1.0f - remaining / LOADING_POSE_TICKS, 0.0f, 1.0f);
+    }
+
     private void startEmulator() {
-        if (level instanceof ServerLevel && !coreName.isEmpty() && !romId.isEmpty()) {
+        if (level instanceof ServerLevel && !coreName.isEmpty() && !romId.isEmpty()
+                && isLaunchAllowed(coreName, romId)) {
             UUID id = getOrAssignConsoleId();
+            showLoadingPose();
             ServerConsoles.startEmulator(id, worldPosition, coreName, romId, ownerId, pendingLoadAuto);
             pendingLoadAuto = false;
         }
@@ -188,6 +239,7 @@ public class RetroConsoleBlockEntity extends BlockEntity {
         }
         tag.putString("RomId", romId);
         tag.putString("CoreName", coreName);
+        access.save(tag);
         if (ownerId != null) {
             tag.putUUID("OwnerId", ownerId);
         }
@@ -199,13 +251,18 @@ public class RetroConsoleBlockEntity extends BlockEntity {
         consoleId = tag.hasUUID("ConsoleId") ? tag.getUUID("ConsoleId") : null;
         romId = tag.getString("RomId");
         coreName = tag.getString("CoreName");
+        access = ConsoleAccess.load(tag);
         ownerId = tag.hasUUID("OwnerId") ? tag.getUUID("OwnerId") : null;
+        if (level == null || level.isClientSide()) {
+            loadingPoseUntil = tag.getLong("LoadingPoseUntil");
+        }
     }
 
     @Override
     public CompoundTag getUpdateTag() {
         CompoundTag tag = super.getUpdateTag();
         saveAdditional(tag);
+        if (isShowingLoadingPose()) tag.putLong("LoadingPoseUntil", loadingPoseUntil);
         return tag;
     }
 

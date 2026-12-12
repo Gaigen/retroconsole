@@ -43,6 +43,7 @@ public final class LibretroEnvironment {
     public static final int SET_SERIALIZATION_QUIRKS  = 44;
     public static final int GET_CORE_OPTIONS_VERSION  = 52;
     public static final int SET_CORE_OPTIONS          = 53;
+    public static final int SET_CORE_OPTIONS_INTL     = 54;
     public static final int SET_CORE_OPTIONS_DISPLAY  = 55;
     public static final int GET_PREFERRED_HW_RENDER   = 56;
     public static final int GET_DISK_CONTROL_INTERFACE_VERSION = 57;
@@ -60,6 +61,9 @@ public final class LibretroEnvironment {
     public static final int GET_VFS_INTERFACE                 = 45 | EXPERIMENTAL;
     public static final int SET_MEMORY_MAPS                     = 36 | EXPERIMENTAL;
     public static final int GET_CURRENT_SOFTWARE_FRAMEBUFFER    = 40 | EXPERIMENTAL;
+    public static final int GET_HW_RENDER_INTERFACE             = 41 | EXPERIMENTAL;
+    public static final int SET_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE = 43 | EXPERIMENTAL;
+    public static final int GET_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE_SUPPORT = 73 | EXPERIMENTAL;
     public static final int SET_AUDIO_BUFFER_STATUS_CALLBACK      = 62;
     public static final int GET_AUDIO_VIDEO_ENABLE                = 47;
 
@@ -73,6 +77,7 @@ public final class LibretroEnvironment {
     public static final int GET_TARGET_SAMPLE_RATE           = 81 | EXPERIMENTAL;
 
     public static final int RETRO_HW_CONTEXT_OPENGL_CORE = 3;
+    public static final int RETRO_HW_CONTEXT_VULKAN = 6;
 
     /** retro_power_state: mains power, no battery to report on. */
     public static final int RETRO_POWERSTATE_PLUGGED_IN = 4;
@@ -120,6 +125,7 @@ public final class LibretroEnvironment {
             case SET_SERIALIZATION_QUIRKS -> "SET_SERIALIZATION_QUIRKS";
             case GET_CORE_OPTIONS_VERSION -> "GET_CORE_OPTIONS_VERSION";
             case SET_CORE_OPTIONS -> "SET_CORE_OPTIONS";
+            case SET_CORE_OPTIONS_INTL -> "SET_CORE_OPTIONS_INTL";
             case SET_CORE_OPTIONS_DISPLAY -> "SET_CORE_OPTIONS_DISPLAY";
             case SET_CORE_OPTIONS_V2 -> "SET_CORE_OPTIONS_V2";
             case GET_PREFERRED_HW_RENDER -> "GET_PREFERRED_HW_RENDER";
