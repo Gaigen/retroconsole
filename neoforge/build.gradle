@@ -20,14 +20,31 @@ def commonProject = project(':common')
 sourceSets.main {
     java.srcDir commonProject.file('src/main/java')
     resources.srcDir commonProject.file('src/main/resources')
+    java.srcDir rootProject.file('compat/phone/src/main/java')
+    resources.srcDir rootProject.file('compat/phone/src/main/resources')
     resources.srcDir commonProject.file('src/generated/resources')
 }
 
 repositories {
     mavenCentral()
+    ivy {
+        name = 'PocketSlateReleases'
+        url = uri('https://github.com/Gaigen/pocket-slate/releases/download')
+        patternLayout {
+            artifact "v[revision]-mc${minecraft_version}/pocket-slate-[revision]+${minecraft_version}-neoforge.jar"
+        }
+        metadataSources { artifact() }
+        content { includeModule('com.gaigen', 'pocket-slate') }
+    }
 }
 
+def pocketSlateJar = providers.gradleProperty('phoneNeoForgeJar')
+def pocketSlate = pocketSlateJar.isPresent()
+        ? files(rootProject.file(pocketSlateJar.get()))
+        : "com.gaigen:pocket-slate:${pocket_slate_version}"
+
 dependencies {
+    compileOnly pocketSlate
     implementation "net.neoforged:neoforge:${neo_version}"
     // JNA for loading native libretro cores (.so/.dll)
     implementation 'net.java.dev.jna:jna:5.17.0'

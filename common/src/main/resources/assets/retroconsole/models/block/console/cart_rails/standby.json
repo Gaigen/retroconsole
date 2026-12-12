@@ -1,0 +1,7 @@
+{
+  "parent": "retroconsole:block/console/cart_rails/loaded",
+  "textures": {
+    "atlas": "retroconsole:block/console/cart_rails/cream",
+    "power": "retroconsole:block/console/led_standby"
+  }
+}

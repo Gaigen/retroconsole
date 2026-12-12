@@ -2,10 +2,15 @@ package com.retroconsole.bridge;
 
 import com.retroconsole.platform.CoreSavePolicy;
 import com.retroconsole.platform.OsUtil;
+import com.retroconsole.config.CoreOptionView;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLongArray;
 
 /**
  * Cross-platform facade around a loaded libretro core.
@@ -49,9 +54,57 @@ public abstract class LibretroCore implements AutoCloseable {
 
     /** The core binary the user requested, for diagnostics. Subclasses may use this. */
     protected final Path corePath;
+    final CoreOptions options;
+    private final UUID coreOptionSession = UUID.randomUUID();
+    final CoreControllerPorts controllers;
+    final RetroArchRemap remap;
+    private boolean renderApiRejected;
+    private final AtomicLongArray gamepadTriggers = new AtomicLongArray(MAX_PORTS);
 
     protected LibretroCore(Path corePath) {
+        this(corePath, null, null);
+    }
+
+    LibretroCore(Path corePath, Path optionsDir, Path romPath) {
         this.corePath = corePath;
+        this.options = new CoreOptions(optionsDir, corePath, romPath);
+        this.remap = new RetroArchRemap(optionsDir, corePath, romPath);
+        this.controllers = new CoreControllerPorts(optionsDir, corePath, remap.config);
+    }
+
+    final boolean allowRenderContext(int context) {
+        if (CoreRenderApi.isHardware(context)) options.offerRenderApi();
+        if (context == 0 || options.renderApi().accepts(context)) return true;
+        renderApiRejected = true;
+        LOGGER.info("Core {} requested context {} with {} selected", corePath, context, options.renderApi().label);
+        return false;
+    }
+
+    final boolean renderApiMismatch(boolean openGl, boolean vulkan) {
+        return switch (options.renderApi()) {
+            case AUTO -> false;
+            case OPENGL -> !openGl;
+            case VULKAN -> !vulkan;
+        };
+    }
+
+    final void checkRenderApiRejected() {
+        if (renderApiRejected) throw renderApiUnavailable();
+    }
+
+    final RenderApiUnavailable renderApiUnavailable() {
+        return new RenderApiUnavailable(options.renderApi().label);
+    }
+
+    public static final class RenderApiUnavailable extends RuntimeException {
+        private final String api;
+
+        private RenderApiUnavailable(String api) {
+            super("The core could not start with the selected graphics API: " + api);
+            this.api = api;
+        }
+
+        public String api() { return api; }
     }
 
     /**
@@ -67,14 +120,22 @@ public abstract class LibretroCore implements AutoCloseable {
     }
 
     public static LibretroCore load(Path corePath, String systemDir, String saveDir) {
+        return load(corePath, systemDir, saveDir, null);
+    }
+
+    public static LibretroCore load(Path corePath, String systemDir, String saveDir, Path optionsDir) {
+        return load(corePath, systemDir, saveDir, optionsDir, null);
+    }
+
+    public static LibretroCore load(Path corePath, String systemDir, String saveDir, Path optionsDir, Path romPath) {
         LOGGER.info("Loading libretro core: {} on {}", corePath, OsUtil.current());
 
         switch (OsUtil.current()) {
             case LINUX:
-                return LibretroCoreLinux.create(corePath, systemDir, saveDir);
+                return LibretroCoreLinux.create(corePath, systemDir, saveDir, optionsDir, romPath);
 
             case WINDOWS:
-                LibretroCoreWindows win = new LibretroCoreWindows(corePath, systemDir, saveDir);
+                LibretroCoreWindows win = new LibretroCoreWindows(corePath, systemDir, saveDir, optionsDir, romPath);
                 win.loadNative(); // Step 1: JNA-load the .dll. No further work yet.
                 return win;
 
@@ -90,6 +151,39 @@ public abstract class LibretroCore implements AutoCloseable {
     // --- Abstract surface used by the rest of the mod ---
 
     public abstract boolean loadGame(Path romPath);
+
+    /** Publishes settings declared during initialization, before loading content. */
+    public void publishCoreSettings(boolean onlyMissing) {}
+
+    public UUID coreOptionSession() {
+        return coreOptionSession;
+    }
+
+    public CoreOptionView.Page coreOptionMenu(String query, int page, String optionKey) throws IOException {
+        return coreOptionMenu(query, page, optionKey, CoreOptionView.Filter.ALL);
+    }
+
+    public CoreOptionView.Page coreOptionMenu(String query, int page, String optionKey, CoreOptionView.Filter filter) throws IOException {
+        return options.menu(query, page, optionKey, filter);
+    }
+
+    public boolean saveCoreOption(String key, String value, boolean reset) throws IOException {
+        return options.save(key, value, reset);
+    }
+
+    public CoreOptionView.Page controllerPortMenu(String portKey) throws IOException {
+        return controllers.menu(portKey);
+    }
+
+    public record ControllerPort(int index, String device) {}
+
+    public List<ControllerPort> activeControllerPorts() {
+        return controllers.activePorts();
+    }
+
+    public boolean saveControllerPort(String portKey, String value, boolean reset) throws IOException {
+        return controllers.save(portKey, value, reset);
+    }
 
     public abstract void runFrame();
 
@@ -124,6 +218,21 @@ public abstract class LibretroCore implements AutoCloseable {
     /** Port-aware analog (co-op). Default delegates to port-0 variant. */
     public void setAnalog(int port, int stick, int axis, short value) {
         if (port == 0) setAnalog(stick, axis, value);
+    }
+
+    public void setGamepadTriggers(int port, short left, short right, int pressed) {
+        if (port < 0 || port >= MAX_PORTS) return;
+        // Publish both pressures and their digital state together across the server/core threads.
+        gamepadTriggers.set(port, Math.max(left, 0) | (long) Math.max(right, 0) << 16 | (long) (pressed & 3) << 32);
+    }
+
+    protected int gamepadTriggerButtons(int port) {
+        return (int) (gamepadTriggers.get(port) >>> 32) << LibretroBridge.RETRO_DEVICE_ID_JOYPAD_L2;
+    }
+
+    protected short gamepadTriggerPressure(int port, int trigger, int digitalPressure) {
+        int pressure = (int) (gamepadTriggers.get(port) >>> (trigger * 16)) & 0x7FFF;
+        return (short) Math.max(pressure, digitalPressure);
     }
 
     // --- Keyboard / mouse -------------------------------------------------
@@ -273,7 +382,7 @@ public abstract class LibretroCore implements AutoCloseable {
     }
 
     /** Maximum number of controller ports exposed to libretro cores. */
-    public static final int MAX_PORTS = 2;
+    public static final int MAX_PORTS = 4;
 
     public abstract void reset();
 

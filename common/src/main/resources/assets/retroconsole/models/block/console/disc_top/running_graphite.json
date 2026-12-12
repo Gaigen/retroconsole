@@ -1,0 +1,7 @@
+{
+  "parent": "retroconsole:block/console/disc_top/geometry",
+  "textures": {
+    "atlas": "retroconsole:block/console/disc_top/graphite",
+    "power": "retroconsole:block/console/led_running"
+  }
+}

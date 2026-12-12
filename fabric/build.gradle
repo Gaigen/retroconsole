@@ -18,14 +18,31 @@ def commonProject = project(':common')
 sourceSets.main {
     java.srcDir commonProject.file('src/main/java')
     resources.srcDir commonProject.file('src/main/resources')
+    java.srcDir rootProject.file('compat/phone/src/main/java')
+    resources.srcDir rootProject.file('compat/phone/src/main/resources')
 }
 
 repositories {
     mavenCentral()
+    ivy {
+        name = 'PocketSlateReleases'
+        url = uri('https://github.com/Gaigen/pocket-slate/releases/download')
+        patternLayout {
+            artifact "v[revision]-mc${minecraft_version}/pocket-slate-[revision]+${minecraft_version}-fabric.jar"
+        }
+        metadataSources { artifact() }
+        content { includeModule('com.gaigen', 'pocket-slate') }
+    }
     maven { url = 'https://maven.fabricmc.net/' }
 }
 
+def pocketSlateJar = providers.gradleProperty('phoneFabricJar')
+def pocketSlate = pocketSlateJar.isPresent()
+        ? files(rootProject.file(pocketSlateJar.get()))
+        : "com.gaigen:pocket-slate:${pocket_slate_version}"
+
 dependencies {
+    compileOnly pocketSlate
     minecraft "com.mojang:minecraft:${minecraft_version}"
     // Minecraft 26.1+ ships unobfuscated; no mappings or remapping are needed.
     implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
@@ -81,4 +98,24 @@ idea {
     module {
         downloadSources = true
     }
+}
+
+
+sourceSets.test.java.srcDir commonProject.file('src/test/java')
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    if (project.hasProperty('nativeSmokeCore')) {
+        systemProperty 'retroconsole.testCore', project.property('nativeSmokeCore')
+    }
+}
+
+tasks.register('runGamepadSmokeTest', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.retroconsole.client.input.GamepadLogicSmokeTest'
 }

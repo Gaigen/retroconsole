@@ -1,0 +1,7 @@
+{
+  "parent": "retroconsole:block/console/disc_drawer/geometry",
+  "textures": {
+    "atlas": "retroconsole:block/console/disc_drawer/cream",
+    "power": "retroconsole:block/console/led_off"
+  }
+}

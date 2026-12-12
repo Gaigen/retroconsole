@@ -1,10 +1,19 @@
 package com.retroconsole.fabric.client;
 
 import com.retroconsole.client.ClientAccess;
+import com.retroconsole.client.ConsoleMediaRenderer;
 import com.retroconsole.client.ModKeys;
 import com.retroconsole.client.ScreenBlockEntityRenderer;
 import com.retroconsole.reg.ModBlockEntities;
+import java.util.HashMap;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.model.loading.v1.ExtraModelKey;
+import net.fabricmc.fabric.api.client.model.loading.v1.FabricModelManager;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+import net.fabricmc.fabric.api.client.model.loading.v1.SimpleUnbakedExtraModel;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.resources.Identifier;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
@@ -23,6 +32,15 @@ public final class RetroConsoleFabricClient implements ClientModInitializer {
         registerKeys();
         FabricClientNetwork.register();
 
+        var mediaModels = new HashMap<Identifier, ExtraModelKey<BlockStateModel>>();
+        for (Identifier id : ConsoleMediaRenderer.modelLocations()) {
+            mediaModels.put(id, ExtraModelKey.create(id::toString));
+        }
+        ModelLoadingPlugin.register(context -> mediaModels.forEach((id, key) ->
+                context.addModel(key, SimpleUnbakedExtraModel.blockStateModel(id))));
+        BlockEntityRendererRegistry.register(ModBlockEntities.RETRO_CONSOLE_BE, context ->
+                new ConsoleMediaRenderer(id -> ((FabricModelManager) Minecraft.getInstance().getModelManager())
+                        .getModel(mediaModels.get(id))));
         BlockEntityRendererRegistry.register(ModBlockEntities.SCREEN_BE, ScreenBlockEntityRenderer::new);
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> ClientAccess.firePlayerJoin());

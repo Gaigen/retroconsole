@@ -2,9 +2,10 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.retroconsole.fabric.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_25",
   "client": [
-    "GuiMixin"
+    "GuiMixin",
+    "ConsoleMediaModelsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

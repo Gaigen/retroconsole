@@ -1,0 +1,7 @@
+{
+  "parent": "retroconsole:block/console/cart_front/motion/mechanism",
+  "textures": {
+    "atlas": "retroconsole:block/console/cart_front/graphite",
+    "power": "retroconsole:block/console/led_loading"
+  }
+}

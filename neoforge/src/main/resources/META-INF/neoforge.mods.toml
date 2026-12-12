@@ -9,6 +9,9 @@ displayName="${mod_name}"
 description='''${mod_description}'''
 authors="${mod_authors}"
 
+[[mixins]]
+config="retroconsole-typography.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"

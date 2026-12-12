@@ -31,6 +31,13 @@
           "type": "minecraft:model",
           "model": "retroconsole:block/screen/solid_1x1"
         }
+      },
+      {
+        "when": "cabinet",
+        "model": {
+          "type": "minecraft:model",
+          "model": "retroconsole:block/screen/cabinet_1x1"
+        }
       }
     ],
     "fallback": {

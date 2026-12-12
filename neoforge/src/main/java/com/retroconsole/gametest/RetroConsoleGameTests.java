@@ -90,18 +90,8 @@ public final class RetroConsoleGameTests {
         var base = ModBlocks.RETRO_CONSOLE.defaultBlockState();
         for (ConsoleStyle style : ConsoleStyle.values()) {
             boolean fullCube = style == ConsoleStyle.FULLBLOCK;
-            boolean visibleCartridge = switch (style) {
-                case CLASSIC, COMPACT, HIFI -> true;
-                case LEGACY, FULLBLOCK -> false;
-            };
-            if (visibleCartridge
-                    && height(ConsoleShapes.boxes(style, ConsoleState.OFF))
-                    >= height(ConsoleShapes.boxes(style, ConsoleState.RUNNING))) {
-                helper.fail("Cartridge is solid on the " + style + " console while it is not inserted");
-                return;
-            }
+            double top = height(ConsoleShapes.boxes(style, ConsoleState.OFF));
             for (ConsoleState visual : ConsoleState.values()) {
-                double top = height(ConsoleShapes.boxes(style, visual));
                 for (Direction facing : Direction.Plane.HORIZONTAL) {
                     var state = base.setValue(RetroConsoleBlock.STYLE, style)
                             .setValue(RetroConsoleBlock.CONSOLE_STATE, visual)
@@ -112,8 +102,12 @@ public final class RetroConsoleGameTests {
                         helper.fail("Console shape does not match " + style + "/" + visual + " for " + facing);
                         return;
                     }
-                    if (!Shapes.equal(shape, state.getCollisionShape(helper.getLevel(), pos))) {
-                        helper.fail("Console collision and selection shapes differ for "
+                    var unpowered = state.setValue(RetroConsoleBlock.CONSOLE_STATE, ConsoleState.OFF);
+                    if (!Shapes.equal(shape, Shapes.create(bounds))
+                            || !Shapes.equal(shape, unpowered.getShape(helper.getLevel(), pos))
+                            || !Shapes.equal(state.getCollisionShape(helper.getLevel(), pos),
+                                    unpowered.getCollisionShape(helper.getLevel(), pos))) {
+                        helper.fail("Console outline or collision changes with power for "
                                 + style + "/" + visual + "/" + facing);
                         return;
                     }

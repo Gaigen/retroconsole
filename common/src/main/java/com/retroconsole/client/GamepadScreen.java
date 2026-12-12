@@ -46,7 +46,7 @@ public class GamepadScreen extends net.minecraft.client.gui.screens.Screen {
         }
         this.consoleId = id;
         this.input = new RetroInputSender(consolePos);
-        this.gamepad = new GamepadPoller(this.input);
+        this.gamepad = new GamepadPoller(this.input, TvScreen.selectedCoreAt(consolePos));
     }
 
     @Override
@@ -154,6 +154,7 @@ public class GamepadScreen extends net.minecraft.client.gui.screens.Screen {
             return;
         }
 
+        gamepad.setCore(TvScreen.selectedCoreAt(consolePos));
         gamepad.poll();
     }
 

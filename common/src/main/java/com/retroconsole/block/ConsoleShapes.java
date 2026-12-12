@@ -263,29 +263,27 @@ public final class ConsoleShapes {
         return switch (style) {
             case CLASSIC -> switch (state) {
                 case OFF -> CLASSIC_OFF;
-                case STANDBY -> CLASSIC_OFF;
+                case STANDBY, LOADING -> CLASSIC_OFF;
                 case RUNNING -> CLASSIC_RUNNING;
             };
             case COMPACT -> switch (state) {
                 case OFF -> COMPACT_OFF;
-                case STANDBY -> COMPACT_OFF;
+                case STANDBY, LOADING -> COMPACT_OFF;
                 case RUNNING -> COMPACT_RUNNING;
             };
             case HIFI -> switch (state) {
                 case OFF -> HIFI_OFF;
-                case STANDBY -> HIFI_OFF;
+                case STANDBY, LOADING -> HIFI_OFF;
                 case RUNNING -> HIFI_RUNNING;
             };
             case LEGACY -> switch (state) {
                 case OFF -> LEGACY_OFF;
-                case STANDBY -> LEGACY_OFF;
+                case STANDBY, LOADING -> LEGACY_OFF;
                 case RUNNING -> LEGACY_OFF;
             };
-            case FULLBLOCK -> switch (state) {
-                case OFF -> FULLBLOCK_OFF;
-                case STANDBY -> FULLBLOCK_OFF;
-                case RUNNING -> FULLBLOCK_OFF;
-            };
+            case FULLBLOCK -> FULLBLOCK_OFF;
+            case DISC_TOP, DISC_WINDOW, DISC_DRAWER, CART_RECESS, CART_FRONT, CART_RAILS ->
+                    CatalogConsoleShapes.boxes(style, state);
         };
     }
 

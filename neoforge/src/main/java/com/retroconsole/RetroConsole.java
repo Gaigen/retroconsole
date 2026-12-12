@@ -73,6 +73,9 @@ public class RetroConsole {
                 modContainer.registerConfig(Type.CLIENT, ModConfig.CLIENT_SPEC);
             }
             NeoForgeConfigScreen.register(modContainer);
+            if (net.neoforged.fml.ModList.get().isLoaded("retroconsole_media")) {
+                com.retroconsole.client.PhoneCompat.register(modEventBus);
+            }
         }
 
         NeoForgeRegistries.register(modEventBus);

@@ -10,7 +10,8 @@ import net.minecraft.util.StringRepresentable;
 public enum ConsoleState implements StringRepresentable {
     OFF("off"),
     STANDBY("standby"),
-    RUNNING("running");
+    RUNNING("running"),
+    LOADING("loading");
 
     private final String name;
 
@@ -24,6 +25,9 @@ public enum ConsoleState implements StringRepresentable {
     }
 
     static ConsoleState of(RetroConsoleBlockEntity console) {
+        if (console.isShowingLoadingPose()) {
+            return LOADING;
+        }
         if (console.getRomId().isEmpty()) {
             return OFF;
         }
