@@ -18,7 +18,12 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class MouseCapture {
 
-    private final BlockPos consolePos;
+    @FunctionalInterface
+    public interface Sender {
+        void send(int dx, int dy, int buttons, int wheel);
+    }
+
+    private final Sender sender;
 
     private boolean active;
     private double lastX;
@@ -30,7 +35,12 @@ public final class MouseCapture {
     private int sentButtons;
 
     public MouseCapture(BlockPos consolePos) {
-        this.consolePos = consolePos;
+        this((dx, dy, buttons, wheel) -> NetAccess.sendToServer(
+                RetroPayloads.MOUSE, new RetroMousePacket(consolePos, dx, dy, buttons, wheel)));
+    }
+
+    public MouseCapture(Sender sender) {
+        this.sender = sender;
     }
 
     public boolean isActive() {
@@ -57,7 +67,7 @@ public final class MouseCapture {
         if (!active) return;
         // Make sure the game does not keep a stale button pressed.
         if (buttons != 0 || sentButtons != 0 || wheel != 0) {
-            NetAccess.sendToServer(RetroPayloads.MOUSE, new RetroMousePacket(consolePos, 0, 0, 0, 0));
+            sender.send(0, 0, 0, 0);
         }
         buttons = 0;
         sentButtons = 0;
@@ -92,7 +102,7 @@ public final class MouseCapture {
         int detents = wheel;
         wheel = 0;
         sentButtons = buttons;
-        NetAccess.sendToServer(RetroPayloads.MOUSE, new RetroMousePacket(consolePos, dx, dy, buttons, detents));
+        sender.send(dx, dy, buttons, detents);
     }
 
     /** GLFW/Minecraft button index (0 left, 1 right, 2 middle, 3/4 extra) -> state. */

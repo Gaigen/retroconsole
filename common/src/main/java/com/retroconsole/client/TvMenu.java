@@ -45,7 +45,17 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** Settings and controls for a running TV or a selection in the game library. */
-final class TvMenu extends Screen {
+public final class TvMenu extends Screen {
+    public interface PortableSession {
+        String gameName();
+        GamepadPoller gamepad();
+        void suspendGameInput();
+        void requestState(boolean save);
+        void returnToLibrary();
+        void requestCoreSettings(RetroCoreOptionsRequest request, java.util.function.Consumer<RetroCoreOptionsPacket> reply);
+    }
+
+    private final PortableSession portable;
     enum Page { MAIN, SAVES, CONTROLS, KEYBOARD, AV, BEZEL, CORE_HOME, CORE_OPTIONS, CORE_OPTION,
         CONTROLLER_PORTS, CONTROLLER_PORT, COOP, GAMEPAD, GAMEPAD_BUTTONS, GAMEPAD_BUTTON, GAMEPAD_AXES, GAMEPAD_AXIS,
         LIBRARY, LIBRARY_SAVES }
@@ -99,12 +109,28 @@ final class TvMenu extends Screen {
     TvMenu(TvScreen owner) {
         super(ModTexts.c("play.menu"));
         this.owner = owner;
+        portable = null;
         library = null;
         coreId = romId = libraryName = "";
     }
 
+    public TvMenu(PortableSession portable) {
+        super(ModTexts.c("play.menu"));
+        this.portable = Objects.requireNonNull(portable);
+        owner = null;
+        library = null;
+        coreId = romId = libraryName = "";
+    }
+
+    public void showPortable(boolean keyboardControls) {
+        portable.suspendGameInput();
+        open = true;
+        page(keyboardControls ? Page.KEYBOARD : Page.MAIN);
+    }
+
     TvMenu(CoreSelectScreen library, String coreId, String romId, String name) {
         super(ModTexts.c("library.manage"));
+        portable = null;
         owner = null;
         this.library = library;
         this.coreId = coreId;
@@ -126,9 +152,12 @@ final class TvMenu extends Screen {
         rebuildWidgets();
     }
 
-    boolean isOpen() { return open; }
-    int panelWidth() { return library != null ? width : Math.min(width, Math.max(232, Math.min(336, width * 49 / 100))); }
-    int videoWidth() { return open && page!=Page.BEZEL ? Math.max(1,width-panelWidth()) : width; }
+    public boolean isOpen() { return open; }
+    int panelWidth() {
+        if (library != null || (portable != null && width < 440)) return width;
+        return Math.min(width, Math.max(232, Math.min(336, width * 49 / 100)));
+    }
+    public int videoWidth() { return open && page!=Page.BEZEL ? Math.max(1,width-panelWidth()) : width; }
     private int x() {return width-panelWidth();}
     private int bottom() {
         if (page == Page.MAIN) return height - 52;
@@ -161,17 +190,17 @@ final class TvMenu extends Screen {
             case MAIN -> {
                 button(ModTexts.c("play.resume"),()->closeMenu(),true);
                 button(ModTexts.c("play.controls"),()->page(Page.CONTROLS),false);
-                button(ModTexts.c("play.coop"), this::openCoop, false);
+                if (portable == null) button(ModTexts.c("play.coop"), this::openCoop, false);
                 button(ModTexts.c("play.core_options"), this::openCoreHome, false);
                 button(ModTexts.c("play.av"),()->page(Page.AV),false);
                 button(ModTexts.c("play.saves"),()->page(Page.SAVES),false);
-                chrome.add(addRenderableWidget(new LibraryButton(left,height-46,w,18,ModTexts.c("play.library"),b->owner.returnToLibrary())));
-                chrome.add(addRenderableWidget(new LibraryButton(left,height-24,w,18,ModTexts.c("tv.power_off"),b->owner.powerOffFromMenu())));
+                chrome.add(addRenderableWidget(new LibraryButton(left,height-46,w,18,ModTexts.c("play.library"),b->{ if (portable != null) portable.returnToLibrary(); else owner.returnToLibrary(); })));
+                if (portable == null) chrome.add(addRenderableWidget(new LibraryButton(left,height-24,w,18,ModTexts.c("tv.power_off"),b->owner.powerOffFromMenu())));
             }
             case SAVES -> {
                 note(ModTexts.s("play.save_slot"));
-                button(ModTexts.c("play.save",ModKeys.SAVE_STATE.getTranslatedKeyMessage().getString()),()->owner.requestState(true),false);
-                button(ModTexts.c("play.load",ModKeys.LOAD_STATE.getTranslatedKeyMessage().getString()),()->owner.requestState(false),false);
+                button(ModTexts.c("play.save",ModKeys.SAVE_STATE.getTranslatedKeyMessage().getString()),()->requestState(true),false);
+                button(ModTexts.c("play.load",ModKeys.LOAD_STATE.getTranslatedKeyMessage().getString()),()->requestState(false),false);
                 note(ModTexts.s("play.save_notice"));
             }
             case CONTROLS -> controls();
@@ -190,7 +219,7 @@ final class TvMenu extends Screen {
                 volume();
                 row(ModTexts.s("play.core_filter.video"), ModTexts.s("play.core_video_in_av"),
                         () -> openCoreOptions(Filter.VIDEO, Page.AV));
-                button(ModTexts.c("tv.bezel"),()->page(Page.BEZEL),false);
+                if (portable == null) button(ModTexts.c("tv.bezel"),()->page(Page.BEZEL),false);
             }
             default -> {}
         }
@@ -322,7 +351,7 @@ final class TvMenu extends Screen {
     }
 
     private void openCoreHome() {
-        if (NetAccess.canSendToServer(RetroPayloads.EMULATOR_SETTINGS_REQUEST)) page(Page.CORE_HOME);
+        if (portable != null || NetAccess.canSendToServer(RetroPayloads.EMULATOR_SETTINGS_REQUEST)) page(Page.CORE_HOME);
         else openCoreOptions(Filter.ALL, Page.MAIN);
     }
 
@@ -331,7 +360,7 @@ final class TvMenu extends Screen {
     }
 
     private void openCoreOptions(Filter filter, Page parent) {
-        optionFilter = library != null || NetAccess.canSendToServer(RetroPayloads.EMULATOR_SETTINGS_REQUEST)
+        optionFilter = portable != null || library != null || NetAccess.canSendToServer(RetroPayloads.EMULATOR_SETTINGS_REQUEST)
                 ? filter : Filter.ALL;
         coreParent = parent;
         optionQuery = "";
@@ -356,6 +385,13 @@ final class TvMenu extends Screen {
         scroll = 0;
         optionRequestId = REQUESTS.incrementAndGet();
         probing = action.isProbe();
+        if (portable != null) {
+            optionRequestTime = net.minecraft.util.Util.getMillis();
+            rebuildWidgets();
+            portable.requestCoreSettings(new RetroCoreOptionsRequest(null, optionRequestId, optionSession,
+                    action, key, value, optionPage), this::onCoreOptions);
+            return;
+        }
         if (optionsSupported(action.isPort())) {
             optionRequestTime = net.minecraft.util.Util.getMillis();
             var request = new RetroCoreOptionsRequest(library != null ? library.consolePos() : owner.consolePosition(),
@@ -371,7 +407,7 @@ final class TvMenu extends Screen {
     }
 
     private boolean optionsSupported(boolean ports) {
-        return NetAccess.canSendToServer(library != null ? RetroPayloads.LIBRARY_CORE_SETTINGS_REQUEST : optionsChannel(ports));
+        return portable != null || NetAccess.canSendToServer(library != null ? RetroPayloads.LIBRARY_CORE_SETTINGS_REQUEST : optionsChannel(ports));
     }
 
     private static NetPayload<RetroCoreOptionsRequest> optionsChannel(boolean ports) {
@@ -471,7 +507,7 @@ final class TvMenu extends Screen {
 
     private void controllerPorts() {
         note(ModTexts.s("play.port_types_help"));
-        if (library == null) button(ModTexts.c("play.seat_choose"), () -> openCoop(Page.CONTROLLER_PORTS), false);
+        if (library == null && portable == null) button(ModTexts.c("play.seat_choose"), () -> openCoop(Page.CONTROLLER_PORTS), false);
         if (!renderOptionStatus()) return;
         if (optionResponse.options().isEmpty()) {
             if (library != null) emptyLibraryCatalog(true);
@@ -609,7 +645,7 @@ final class TvMenu extends Screen {
     }
 
     private void openGamepad() {
-        pad = owner.gamepad();
+        pad = portable != null ? portable.gamepad() : owner.gamepad();
         pad.reloadProfile();
         padDevice = pad.device();
         padStatus = null;
@@ -912,7 +948,7 @@ final class TvMenu extends Screen {
     }
     private String keyName(KeyMapping key) {return key.getTranslatedKeyMessage().getString();}
     private void controls() {
-        row(ModTexts.s("play.seat_choose"), ModTexts.s("play.seat_hint"), () -> openCoop(Page.CONTROLS));
+        if (portable == null) row(ModTexts.s("play.seat_choose"), ModTexts.s("play.seat_hint"), () -> openCoop(Page.CONTROLS));
         row(ModTexts.s("play.pad_profile"), ModTexts.s("play.pad_profile_hint"), this::openGamepad);
         row(ModTexts.s("play.keyboard"), ModTexts.s("play.keyboard_hint"), () -> page(Page.KEYBOARD));
         row(ModTexts.s("play.controller_ports"), ModTexts.s("play.port_types_hint"), this::openControllerPorts);
@@ -939,7 +975,7 @@ final class TvMenu extends Screen {
         keyGrid(directions);
         stickKeys("play.keyboard_left_stick", RetroInputBindings.LEFT_STICK);
         stickKeys("play.keyboard_right_stick", RetroInputBindings.RIGHT_STICK);
-        if (owner.touchProfile()) {
+        if (owner != null && owner.touchProfile()) {
             section(ModTexts.s("play.keyboard_touch"));
             keyGrid(List.of(keyHint(ModTexts.s("play.bind.mic"), ModKeys.BTN_MIC), keyHint(ModTexts.s("play.bind.layout"), ModKeys.BTN_LAYOUT),
                     keyHint(ModTexts.s("play.bind.lid"), ModKeys.BTN_LID), keyHint(ModTexts.s("play.bind.touch"), ModKeys.BTN_CURSOR_TOUCH),
@@ -950,7 +986,7 @@ final class TvMenu extends Screen {
                 new KeyHint(ModTexts.s("play.keyboard_exit"), "Esc"),
                 keyHint(ModTexts.s("play.keyboard_save"), ModKeys.SAVE_STATE),
                 keyHint(ModTexts.s("play.keyboard_load"), ModKeys.LOAD_STATE)));
-        if (owner.keyboardProfile()) note(ModTexts.s("play.capture_compact"));
+        if (owner != null && owner.keyboardProfile()) note(ModTexts.s("play.capture_compact"));
     }
 
     private KeyHint keyHint(String action, KeyMapping key) {
@@ -1009,7 +1045,7 @@ final class TvMenu extends Screen {
 
     private void volume() {
         int y=cursor;cursor+=28;
-        var slider=new UiSlider(x()+12,y,panelWidth()-24,24,SoundPrefs.volume(),v->ClientAudioHandler.setVolume((float)v),v->ModTexts.c("tv.volume",(int)Math.round(v*100))) {
+        var slider=new UiSlider(x()+12,y,panelWidth()-24,24,SoundPrefs.volume(),v->{ if (portable == null) ClientAudioHandler.setVolume((float)v); },v->ModTexts.c("tv.volume",(int)Math.round(v*100))) {
             @Override public void onRelease(MouseButtonEvent e) {super.onRelease(e);SoundPrefs.setVolume((float)value);}
             @Override protected void applyValue(){super.applyValue();SoundPrefs.setVolume((float)value);}
         };
@@ -1085,7 +1121,7 @@ final class TvMenu extends Screen {
         g.fill(x(),0,width,height,0xFF181D25);g.fill(x(),0,x()+1,height,0xFF4D5769);
         int tx=headerTextX();
         String heading=switch(page){
-            case MAIN -> owner.gameName();
+            case MAIN -> gameName();
             case LIBRARY -> ModTexts.s("library.manage");
             case LIBRARY_SAVES -> ModTexts.s("library.saves");
             case CORE_OPTIONS -> filterTitle(optionFilter);
@@ -1103,7 +1139,7 @@ final class TvMenu extends Screen {
             });
         };
         g.text(font,UiTypography.text(UiTypography.trim(font,heading,width-40-tx)),tx,16,0xFFE8EAF0,false);
-        String context = library != null ? libraryName : owner.gameName();
+        String context = library != null ? libraryName : gameName();
         g.text(font,UiTypography.text(page==Page.MAIN?ModTexts.s("play.menu"):UiTypography.trim(font,context,width-40-tx)),tx,29,0xFFADB7C8,false);
         g.fill(x()+1,40,width,41,0xFF353F50);
         g.enableScissor(x()+1,42,width,bottom());
@@ -1134,8 +1170,8 @@ final class TvMenu extends Screen {
             }
             return super.keyPressed(event);
         }
-        if (owner != null && ModKeys.isActiveAndMatches(ModKeys.SAVE_STATE, event)) { owner.requestState(true); return true; }
-        if (owner != null && ModKeys.isActiveAndMatches(ModKeys.LOAD_STATE, event)) { owner.requestState(false); return true; }
+        if ((owner != null || portable != null) && ModKeys.isActiveAndMatches(ModKeys.SAVE_STATE, event)) { requestState(true); return true; }
+        if ((owner != null || portable != null) && ModKeys.isActiveAndMatches(ModKeys.LOAD_STATE, event)) { requestState(false); return true; }
         if(event.key()==266||event.key()==267){scrollBy(event.key()==266?-72:72);return true;}
         return super.keyPressed(event);
     }
@@ -1149,6 +1185,15 @@ final class TvMenu extends Screen {
     @Override public boolean mouseReleased(MouseButtonEvent e){return page==Page.BEZEL?bezel.mouseReleased(e):super.mouseReleased(e);}
     @Override public boolean mouseScrolled(double mx,double my,double hx,double hy){if(page==Page.BEZEL)return bezel.mouseScrolled(mx,my,hx,hy);scrollBy((int)(-hy*24));return true;}
     private void scrollBy(int amount){int next=Math.max(0,Math.min(maxScroll,scroll+amount));if(next!=scroll){scroll=next;rebuildWidgets();}}
+    private String gameName() {
+        return portable != null ? portable.gameName() : owner.gameName();
+    }
+
+    private void requestState(boolean save) {
+        if (portable != null) portable.requestState(save);
+        else owner.requestState(save);
+    }
+
     @Override public void onClose(){closeMenu();}
     @Override public boolean isPauseScreen(){return false;}
 }

@@ -10,6 +10,9 @@
   "license": "GPL-3.0-or-later",
   "environment": "*",
   "entrypoints": {
+    "pocket_slate:phone_apps": [
+      "com.retroconsole.phonegames.PhoneGamesModule"
+    ],
     "main": [
       "com.retroconsole.fabric.RetroConsoleFabric"
     ],
@@ -19,7 +22,8 @@
   },
   "accessWidener": "retroconsole.classtweaker",
   "mixins": [
-    "retroconsole.mixins.json"
+    "retroconsole.mixins.json",
+    "retroconsole-typography.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.18.0",

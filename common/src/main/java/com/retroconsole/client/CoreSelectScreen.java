@@ -86,6 +86,25 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     protected Button startBtn, pickCoreBtn, backBtn, modeBtn, folderBtn, settingsBtn, helpBtn, appearanceBtn;
     private Button accessBtn;
     private ConsoleAccess consoleAccess = ConsoleAccess.OPEN;
+    private PortableLaunch portableLaunch;
+
+    @FunctionalInterface
+    public interface PortableLaunch {
+        boolean open(RomLibrary.Rom game, RomLibrary.Core core, boolean resume);
+    }
+
+    public void attachPortableLauncher(PortableLaunch launch) {
+        portableLaunch = launch;
+    }
+
+    public void hideDesktopControls() {
+        settingsBtn.visible = false;
+        appearanceBtn.visible = false;
+    }
+
+    public boolean hasLibraryPopup() {
+        return showHelp || showCorePicker || popupSystem != null;
+    }
     private LibraryButton manageBtn;
     protected boolean showHelp, showCorePicker;
     protected boolean serverLibrary;
@@ -109,7 +128,7 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     @Override
     protected void init() {
         super.init();
-        serverLibrary = ClientLibraryCache.useServerLibrary();
+        serverLibrary = portableLaunch == null && ClientLibraryCache.useServerLibrary();
 
         backBtn = addRenderableWidget(button(Component.literal("⌂"), b -> {
             view = View.CARDS;
@@ -176,7 +195,7 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     }
 
     private RetroConsoleBlockEntity worldConsole() {
-        if (consolePos == null || minecraft == null || minecraft.level == null) return null;
+        if (portableLaunch != null || consolePos == null || minecraft == null || minecraft.level == null) return null;
         return minecraft.level.getBlockEntity(consolePos) instanceof RetroConsoleBlockEntity console ? console : null;
     }
 
@@ -321,6 +340,10 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
                 pickerScroll = 0;
                 blip(1.2f);
             }
+            return;
+        }
+        if (portableLaunch != null) {
+            if (portableLaunch.open(selectedRom, core, loadAuto)) savePrefs();
             return;
         }
         if (!currentAccess().allows(core.id(), selectedRom.id())) return;
@@ -533,7 +556,7 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     private void renderManageButton(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
         boolean popup = popupSystem != null && view == View.CARDS;
         var core = view == View.MANUAL ? selectedCore : coreFor(selectedRom);
-        manageBtn.visible = (selectedRom != null && NetAccess.canSendToServer(RetroPayloads.GAME_SAVES_REQUEST)
+        manageBtn.visible = portableLaunch == null && (selectedRom != null && NetAccess.canSendToServer(RetroPayloads.GAME_SAVES_REQUEST)
                 || core != null && NetAccess.canSendToServer(RetroPayloads.LIBRARY_CORE_SETTINGS_REQUEST))
                 && !showHelp && !showCorePicker;
         if (!manageBtn.visible) return;
