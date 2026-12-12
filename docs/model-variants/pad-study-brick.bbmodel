@@ -1,0 +1,1700 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "Двухкнопочный",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "Дно",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "9b1944c2-ec0b-4e28-8910-52ea207c5c30",
+      "from": [
+        4.3,
+        0.12,
+        6.25
+      ],
+      "to": [
+        11.7,
+        0.38,
+        9.85
+      ],
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            4.3,
+            15.62,
+            11.7,
+            15.88
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            4.3,
+            15.62,
+            11.7,
+            15.88
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            6.25,
+            15.62,
+            9.85,
+            15.88
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            6.15,
+            15.62,
+            9.75,
+            15.88
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            4.3,
+            6.25,
+            11.7,
+            9.85
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            4.3,
+            6.15,
+            11.7,
+            9.75
+          ]
+        }
+      }
+    },
+    {
+      "name": "Корпус",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "d1850706-5a68-43e5-88fd-efe5fbbc02e3",
+      "from": [
+        4.15,
+        0.38,
+        6.12
+      ],
+      "to": [
+        11.85,
+        1.0,
+        9.99
+      ],
+      "faces": {
+        "north": {
+          "texture": 1,
+          "uv": [
+            4.15,
+            15.0,
+            11.85,
+            15.62
+          ]
+        },
+        "south": {
+          "texture": 1,
+          "uv": [
+            4.15,
+            15.0,
+            11.85,
+            15.62
+          ]
+        },
+        "west": {
+          "texture": 1,
+          "uv": [
+            6.12,
+            15.0,
+            9.99,
+            15.62
+          ]
+        },
+        "east": {
+          "texture": 1,
+          "uv": [
+            6.01,
+            15.0,
+            9.88,
+            15.62
+          ]
+        },
+        "up": {
+          "texture": 1,
+          "uv": [
+            4.15,
+            6.12,
+            11.85,
+            9.99
+          ]
+        },
+        "down": {
+          "texture": 1,
+          "uv": [
+            4.15,
+            6.01,
+            11.85,
+            9.88
+          ]
+        }
+      }
+    },
+    {
+      "name": "Лицевая панель",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "f504db18-6569-464d-9398-c80a641b1bd8",
+      "from": [
+        4.48,
+        1.0,
+        6.4
+      ],
+      "to": [
+        11.52,
+        1.145,
+        9.7
+      ],
+      "faces": {
+        "north": {
+          "texture": 2,
+          "uv": [
+            4.48,
+            14.855,
+            11.52,
+            15.0
+          ]
+        },
+        "south": {
+          "texture": 2,
+          "uv": [
+            4.48,
+            14.855,
+            11.52,
+            15.0
+          ]
+        },
+        "west": {
+          "texture": 2,
+          "uv": [
+            6.4,
+            14.855,
+            9.7,
+            15.0
+          ]
+        },
+        "east": {
+          "texture": 2,
+          "uv": [
+            6.3,
+            14.855,
+            9.6,
+            15.0
+          ]
+        },
+        "up": {
+          "texture": 2,
+          "uv": [
+            4.48,
+            6.4,
+            11.52,
+            9.7
+          ]
+        },
+        "down": {
+          "texture": 2,
+          "uv": [
+            4.48,
+            6.3,
+            11.52,
+            9.6
+          ]
+        }
+      }
+    },
+    {
+      "name": "Светлая полоса",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "0dbfc302-ea22-4c17-906f-91d09a873f04",
+      "from": [
+        6.6,
+        1.145,
+        6.64
+      ],
+      "to": [
+        8.96,
+        1.1600000000000001,
+        6.89
+      ],
+      "faces": {
+        "north": {
+          "texture": 3,
+          "uv": [
+            7.04,
+            14.84,
+            9.4,
+            14.855
+          ]
+        },
+        "south": {
+          "texture": 3,
+          "uv": [
+            6.6,
+            14.84,
+            8.96,
+            14.855
+          ]
+        },
+        "west": {
+          "texture": 3,
+          "uv": [
+            6.64,
+            14.84,
+            6.89,
+            14.855
+          ]
+        },
+        "east": {
+          "texture": 3,
+          "uv": [
+            9.11,
+            14.84,
+            9.36,
+            14.855
+          ]
+        },
+        "up": {
+          "texture": 3,
+          "uv": [
+            6.6,
+            6.64,
+            8.96,
+            6.89
+          ]
+        },
+        "down": {
+          "texture": 3,
+          "uv": [
+            6.6,
+            9.11,
+            8.96,
+            9.36
+          ]
+        }
+      }
+    },
+    {
+      "name": "Индикатор",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "b9b39367-9d0e-4899-a31d-d397e8b08324",
+      "from": [
+        8.55,
+        1.145,
+        7.23
+      ],
+      "to": [
+        8.78,
+        1.1949999999999998,
+        7.43
+      ],
+      "faces": {
+        "north": {
+          "texture": 4,
+          "uv": [
+            7.22,
+            14.805,
+            7.45,
+            14.855
+          ]
+        },
+        "south": {
+          "texture": 4,
+          "uv": [
+            8.55,
+            14.805,
+            8.78,
+            14.855
+          ]
+        },
+        "west": {
+          "texture": 4,
+          "uv": [
+            7.23,
+            14.805,
+            7.43,
+            14.855
+          ]
+        },
+        "east": {
+          "texture": 4,
+          "uv": [
+            8.57,
+            14.805,
+            8.77,
+            14.855
+          ]
+        },
+        "up": {
+          "texture": 4,
+          "uv": [
+            8.55,
+            7.23,
+            8.78,
+            7.43
+          ]
+        },
+        "down": {
+          "texture": 4,
+          "uv": [
+            8.55,
+            8.57,
+            8.78,
+            8.77
+          ]
+        }
+      }
+    },
+    {
+      "name": "Гнездо крестовины",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "48205c6f-41c2-4989-a42b-e0a066ef8946",
+      "from": [
+        4.95,
+        1.145,
+        7.280000000000001
+      ],
+      "to": [
+        6.6499999999999995,
+        1.1999999999999997,
+        8.98
+      ],
+      "faces": {
+        "north": {
+          "texture": 5,
+          "uv": [
+            9.35,
+            14.8,
+            11.05,
+            14.855
+          ]
+        },
+        "south": {
+          "texture": 5,
+          "uv": [
+            4.95,
+            14.8,
+            6.65,
+            14.855
+          ]
+        },
+        "west": {
+          "texture": 5,
+          "uv": [
+            7.28,
+            14.8,
+            8.98,
+            14.855
+          ]
+        },
+        "east": {
+          "texture": 5,
+          "uv": [
+            7.02,
+            14.8,
+            8.72,
+            14.855
+          ]
+        },
+        "up": {
+          "texture": 5,
+          "uv": [
+            4.95,
+            7.28,
+            6.65,
+            8.98
+          ]
+        },
+        "down": {
+          "texture": 5,
+          "uv": [
+            4.95,
+            7.02,
+            6.65,
+            8.72
+          ]
+        }
+      }
+    },
+    {
+      "name": "Крестовина · верх",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "6fc18c50-a8ae-4dec-9241-f3d028557f76",
+      "from": [
+        5.47,
+        1.194,
+        7.380000000000001
+      ],
+      "to": [
+        6.13,
+        1.38,
+        7.800000000000001
+      ],
+      "faces": {
+        "north": {
+          "texture": 6,
+          "uv": [
+            9.87,
+            14.62,
+            10.53,
+            14.806
+          ]
+        },
+        "south": {
+          "texture": 6,
+          "uv": [
+            5.47,
+            14.62,
+            6.13,
+            14.806
+          ]
+        },
+        "west": {
+          "texture": 6,
+          "uv": [
+            7.38,
+            14.62,
+            7.8,
+            14.806
+          ]
+        },
+        "east": {
+          "texture": 6,
+          "uv": [
+            8.2,
+            14.62,
+            8.62,
+            14.806
+          ]
+        },
+        "up": {
+          "texture": 6,
+          "uv": [
+            5.47,
+            7.38,
+            6.13,
+            7.8
+          ]
+        },
+        "down": {
+          "texture": 6,
+          "uv": [
+            5.47,
+            8.2,
+            6.13,
+            8.62
+          ]
+        }
+      }
+    },
+    {
+      "name": "Крестовина · центр",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "f3b6930d-5c4b-49fa-a374-9df17a767643",
+      "from": [
+        5.05,
+        1.194,
+        7.800000000000001
+      ],
+      "to": [
+        6.55,
+        1.38,
+        8.46
+      ],
+      "faces": {
+        "north": {
+          "texture": 6,
+          "uv": [
+            9.45,
+            14.62,
+            10.95,
+            14.806
+          ]
+        },
+        "south": {
+          "texture": 6,
+          "uv": [
+            5.05,
+            14.62,
+            6.55,
+            14.806
+          ]
+        },
+        "west": {
+          "texture": 6,
+          "uv": [
+            7.8,
+            14.62,
+            8.46,
+            14.806
+          ]
+        },
+        "east": {
+          "texture": 6,
+          "uv": [
+            7.54,
+            14.62,
+            8.2,
+            14.806
+          ]
+        },
+        "up": {
+          "texture": 6,
+          "uv": [
+            5.05,
+            7.8,
+            6.55,
+            8.46
+          ]
+        },
+        "down": {
+          "texture": 6,
+          "uv": [
+            5.05,
+            7.54,
+            6.55,
+            8.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Крестовина · низ",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "e05f5f13-d1e7-40cf-a0b8-f876756fcdc2",
+      "from": [
+        5.47,
+        1.194,
+        8.46
+      ],
+      "to": [
+        6.13,
+        1.38,
+        8.88
+      ],
+      "faces": {
+        "north": {
+          "texture": 6,
+          "uv": [
+            9.87,
+            14.62,
+            10.53,
+            14.806
+          ]
+        },
+        "south": {
+          "texture": 6,
+          "uv": [
+            5.47,
+            14.62,
+            6.13,
+            14.806
+          ]
+        },
+        "west": {
+          "texture": 6,
+          "uv": [
+            8.46,
+            14.62,
+            8.88,
+            14.806
+          ]
+        },
+        "east": {
+          "texture": 6,
+          "uv": [
+            7.12,
+            14.62,
+            7.54,
+            14.806
+          ]
+        },
+        "up": {
+          "texture": 6,
+          "uv": [
+            5.47,
+            8.46,
+            6.13,
+            8.88
+          ]
+        },
+        "down": {
+          "texture": 6,
+          "uv": [
+            5.47,
+            7.12,
+            6.13,
+            7.54
+          ]
+        }
+      }
+    },
+    {
+      "name": "Метка крестовины",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "00fe3049-ae13-47bd-89a0-4300af9105a3",
+      "from": [
+        5.6499999999999995,
+        1.38,
+        7.98
+      ],
+      "to": [
+        5.95,
+        1.391,
+        8.280000000000001
+      ],
+      "faces": {
+        "north": {
+          "texture": 7,
+          "uv": [
+            10.05,
+            14.609,
+            10.35,
+            14.62
+          ]
+        },
+        "south": {
+          "texture": 7,
+          "uv": [
+            5.65,
+            14.609,
+            5.95,
+            14.62
+          ]
+        },
+        "west": {
+          "texture": 7,
+          "uv": [
+            7.98,
+            14.609,
+            8.28,
+            14.62
+          ]
+        },
+        "east": {
+          "texture": 7,
+          "uv": [
+            7.72,
+            14.609,
+            8.02,
+            14.62
+          ]
+        },
+        "up": {
+          "texture": 7,
+          "uv": [
+            5.65,
+            7.98,
+            5.95,
+            8.28
+          ]
+        },
+        "down": {
+          "texture": 7,
+          "uv": [
+            5.65,
+            7.72,
+            5.95,
+            8.02
+          ]
+        }
+      }
+    },
+    {
+      "name": "Выбор",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "875886d4-1f26-4d02-90dd-aef25fbd4139",
+      "from": [
+        7.29,
+        1.145,
+        8.52
+      ],
+      "to": [
+        7.83,
+        1.29,
+        8.76
+      ],
+      "faces": {
+        "north": {
+          "texture": 8,
+          "uv": [
+            8.17,
+            14.71,
+            8.71,
+            14.855
+          ]
+        },
+        "south": {
+          "texture": 8,
+          "uv": [
+            7.29,
+            14.71,
+            7.83,
+            14.855
+          ]
+        },
+        "west": {
+          "texture": 8,
+          "uv": [
+            8.52,
+            14.71,
+            8.76,
+            14.855
+          ]
+        },
+        "east": {
+          "texture": 8,
+          "uv": [
+            7.24,
+            14.71,
+            7.48,
+            14.855
+          ]
+        },
+        "up": {
+          "texture": 8,
+          "uv": [
+            7.29,
+            8.52,
+            7.83,
+            8.76
+          ]
+        },
+        "down": {
+          "texture": 8,
+          "uv": [
+            7.29,
+            7.24,
+            7.83,
+            7.48
+          ]
+        }
+      }
+    },
+    {
+      "name": "Старт",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "f073c84c-cadd-46e9-97ff-6541650d3333",
+      "from": [
+        8.09,
+        1.145,
+        8.52
+      ],
+      "to": [
+        8.63,
+        1.29,
+        8.76
+      ],
+      "faces": {
+        "north": {
+          "texture": 8,
+          "uv": [
+            7.37,
+            14.71,
+            7.91,
+            14.855
+          ]
+        },
+        "south": {
+          "texture": 8,
+          "uv": [
+            8.09,
+            14.71,
+            8.63,
+            14.855
+          ]
+        },
+        "west": {
+          "texture": 8,
+          "uv": [
+            8.52,
+            14.71,
+            8.76,
+            14.855
+          ]
+        },
+        "east": {
+          "texture": 8,
+          "uv": [
+            7.24,
+            14.71,
+            7.48,
+            14.855
+          ]
+        },
+        "up": {
+          "texture": 8,
+          "uv": [
+            8.09,
+            8.52,
+            8.63,
+            8.76
+          ]
+        },
+        "down": {
+          "texture": 8,
+          "uv": [
+            8.09,
+            7.24,
+            8.63,
+            7.48
+          ]
+        }
+      }
+    },
+    {
+      "name": "Кнопка 1 · углубление",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "c483db5f-8068-4c3a-b6bf-f4257f89fb2d",
+      "from": [
+        9.25,
+        1.145,
+        7.710000000000001
+      ],
+      "to": [
+        10.27,
+        1.206,
+        8.73
+      ],
+      "faces": {
+        "north": {
+          "texture": 5,
+          "uv": [
+            5.73,
+            14.794,
+            6.75,
+            14.855
+          ]
+        },
+        "south": {
+          "texture": 5,
+          "uv": [
+            9.25,
+            14.794,
+            10.27,
+            14.855
+          ]
+        },
+        "west": {
+          "texture": 5,
+          "uv": [
+            7.71,
+            14.794,
+            8.73,
+            14.855
+          ]
+        },
+        "east": {
+          "texture": 5,
+          "uv": [
+            7.27,
+            14.794,
+            8.29,
+            14.855
+          ]
+        },
+        "up": {
+          "texture": 5,
+          "uv": [
+            9.25,
+            7.71,
+            10.27,
+            8.73
+          ]
+        },
+        "down": {
+          "texture": 5,
+          "uv": [
+            9.25,
+            7.27,
+            10.27,
+            8.29
+          ]
+        }
+      }
+    },
+    {
+      "name": "Кнопка 1 1",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "43fc7522-aa7e-42cd-8600-1486ea162b57",
+      "from": [
+        9.5,
+        1.194,
+        7.800000000000001
+      ],
+      "to": [
+        10.02,
+        1.4049999999999998,
+        7.960000000000001
+      ],
+      "faces": {
+        "north": {
+          "texture": 9,
+          "uv": [
+            5.98,
+            14.595,
+            6.5,
+            14.806
+          ]
+        },
+        "south": {
+          "texture": 9,
+          "uv": [
+            9.5,
+            14.595,
+            10.02,
+            14.806
+          ]
+        },
+        "west": {
+          "texture": 9,
+          "uv": [
+            7.8,
+            14.595,
+            7.96,
+            14.806
+          ]
+        },
+        "east": {
+          "texture": 9,
+          "uv": [
+            8.04,
+            14.595,
+            8.2,
+            14.806
+          ]
+        },
+        "up": {
+          "texture": 9,
+          "uv": [
+            9.5,
+            7.8,
+            10.02,
+            7.96
+          ]
+        },
+        "down": {
+          "texture": 9,
+          "uv": [
+            9.5,
+            8.04,
+            10.02,
+            8.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Кнопка 1 2",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "dc034e8b-75d8-4f38-91bf-2bb4ec01fbae",
+      "from": [
+        9.34,
+        1.194,
+        7.960000000000001
+      ],
+      "to": [
+        10.18,
+        1.4049999999999998,
+        8.48
+      ],
+      "faces": {
+        "north": {
+          "texture": 9,
+          "uv": [
+            5.82,
+            14.595,
+            6.66,
+            14.806
+          ]
+        },
+        "south": {
+          "texture": 9,
+          "uv": [
+            9.34,
+            14.595,
+            10.18,
+            14.806
+          ]
+        },
+        "west": {
+          "texture": 9,
+          "uv": [
+            7.96,
+            14.595,
+            8.48,
+            14.806
+          ]
+        },
+        "east": {
+          "texture": 9,
+          "uv": [
+            7.52,
+            14.595,
+            8.04,
+            14.806
+          ]
+        },
+        "up": {
+          "texture": 9,
+          "uv": [
+            9.34,
+            7.96,
+            10.18,
+            8.48
+          ]
+        },
+        "down": {
+          "texture": 9,
+          "uv": [
+            9.34,
+            7.52,
+            10.18,
+            8.04
+          ]
+        }
+      }
+    },
+    {
+      "name": "Кнопка 1 3",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "b99c6c55-7cc3-4fd1-b656-13983aa96c84",
+      "from": [
+        9.5,
+        1.194,
+        8.48
+      ],
+      "to": [
+        10.02,
+        1.4049999999999998,
+        8.64
+      ],
+      "faces": {
+        "north": {
+          "texture": 9,
+          "uv": [
+            5.98,
+            14.595,
+            6.5,
+            14.806
+          ]
+        },
+        "south": {
+          "texture": 9,
+          "uv": [
+            9.5,
+            14.595,
+            10.02,
+            14.806
+          ]
+        },
+        "west": {
+          "texture": 9,
+          "uv": [
+            8.48,
+            14.595,
+            8.64,
+            14.806
+          ]
+        },
+        "east": {
+          "texture": 9,
+          "uv": [
+            7.36,
+            14.595,
+            7.52,
+            14.806
+          ]
+        },
+        "up": {
+          "texture": 9,
+          "uv": [
+            9.5,
+            8.48,
+            10.02,
+            8.64
+          ]
+        },
+        "down": {
+          "texture": 9,
+          "uv": [
+            9.5,
+            7.36,
+            10.02,
+            7.52
+          ]
+        }
+      }
+    },
+    {
+      "name": "Кнопка 2 · углубление",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "129d38c7-3cff-46d0-a4f9-e11be50ff32d",
+      "from": [
+        10.36,
+        1.145,
+        7.710000000000001
+      ],
+      "to": [
+        11.379999999999999,
+        1.206,
+        8.73
+      ],
+      "faces": {
+        "north": {
+          "texture": 5,
+          "uv": [
+            4.62,
+            14.794,
+            5.64,
+            14.855
+          ]
+        },
+        "south": {
+          "texture": 5,
+          "uv": [
+            10.36,
+            14.794,
+            11.38,
+            14.855
+          ]
+        },
+        "west": {
+          "texture": 5,
+          "uv": [
+            7.71,
+            14.794,
+            8.73,
+            14.855
+          ]
+        },
+        "east": {
+          "texture": 5,
+          "uv": [
+            7.27,
+            14.794,
+            8.29,
+            14.855
+          ]
+        },
+        "up": {
+          "texture": 5,
+          "uv": [
+            10.36,
+            7.71,
+            11.38,
+            8.73
+          ]
+        },
+        "down": {
+          "texture": 5,
+          "uv": [
+            10.36,
+            7.27,
+            11.38,
+            8.29
+          ]
+        }
+      }
+    },
+    {
+      "name": "Кнопка 2 1",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "ff94a421-4ac4-41c0-b38c-75e7cce8e02c",
+      "from": [
+        10.61,
+        1.194,
+        7.800000000000001
+      ],
+      "to": [
+        11.129999999999999,
+        1.4049999999999998,
+        7.960000000000001
+      ],
+      "faces": {
+        "north": {
+          "texture": 9,
+          "uv": [
+            4.87,
+            14.595,
+            5.39,
+            14.806
+          ]
+        },
+        "south": {
+          "texture": 9,
+          "uv": [
+            10.61,
+            14.595,
+            11.13,
+            14.806
+          ]
+        },
+        "west": {
+          "texture": 9,
+          "uv": [
+            7.8,
+            14.595,
+            7.96,
+            14.806
+          ]
+        },
+        "east": {
+          "texture": 9,
+          "uv": [
+            8.04,
+            14.595,
+            8.2,
+            14.806
+          ]
+        },
+        "up": {
+          "texture": 9,
+          "uv": [
+            10.61,
+            7.8,
+            11.13,
+            7.96
+          ]
+        },
+        "down": {
+          "texture": 9,
+          "uv": [
+            10.61,
+            8.04,
+            11.13,
+            8.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Кнопка 2 2",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "17e70215-8d41-476e-9c81-8b14a32764dd",
+      "from": [
+        10.45,
+        1.194,
+        7.960000000000001
+      ],
+      "to": [
+        11.29,
+        1.4049999999999998,
+        8.48
+      ],
+      "faces": {
+        "north": {
+          "texture": 9,
+          "uv": [
+            4.71,
+            14.595,
+            5.55,
+            14.806
+          ]
+        },
+        "south": {
+          "texture": 9,
+          "uv": [
+            10.45,
+            14.595,
+            11.29,
+            14.806
+          ]
+        },
+        "west": {
+          "texture": 9,
+          "uv": [
+            7.96,
+            14.595,
+            8.48,
+            14.806
+          ]
+        },
+        "east": {
+          "texture": 9,
+          "uv": [
+            7.52,
+            14.595,
+            8.04,
+            14.806
+          ]
+        },
+        "up": {
+          "texture": 9,
+          "uv": [
+            10.45,
+            7.96,
+            11.29,
+            8.48
+          ]
+        },
+        "down": {
+          "texture": 9,
+          "uv": [
+            10.45,
+            7.52,
+            11.29,
+            8.04
+          ]
+        }
+      }
+    },
+    {
+      "name": "Кнопка 2 3",
+      "type": "cube",
+      "box_uv": false,
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "uuid": "7c274945-a8a1-45a1-bd37-9dae3c3336ea",
+      "from": [
+        10.61,
+        1.194,
+        8.48
+      ],
+      "to": [
+        11.129999999999999,
+        1.4049999999999998,
+        8.64
+      ],
+      "faces": {
+        "north": {
+          "texture": 9,
+          "uv": [
+            4.87,
+            14.595,
+            5.39,
+            14.806
+          ]
+        },
+        "south": {
+          "texture": 9,
+          "uv": [
+            10.61,
+            14.595,
+            11.13,
+            14.806
+          ]
+        },
+        "west": {
+          "texture": 9,
+          "uv": [
+            8.48,
+            14.595,
+            8.64,
+            14.806
+          ]
+        },
+        "east": {
+          "texture": 9,
+          "uv": [
+            7.36,
+            14.595,
+            7.52,
+            14.806
+          ]
+        },
+        "up": {
+          "texture": 9,
+          "uv": [
+            10.61,
+            8.48,
+            11.13,
+            8.64
+          ]
+        },
+        "down": {
+          "texture": 9,
+          "uv": [
+            10.61,
+            7.36,
+            11.13,
+            7.52
+          ]
+        }
+      }
+    }
+  ],
+  "outliner": [
+    {
+      "name": "Корпус",
+      "uuid": "64a13b0f-ee07-41ed-a0df-b557a103419a",
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "children": [
+        "9b1944c2-ec0b-4e28-8910-52ea207c5c30",
+        "d1850706-5a68-43e5-88fd-efe5fbbc02e3",
+        "f504db18-6569-464d-9398-c80a641b1bd8",
+        "0dbfc302-ea22-4c17-906f-91d09a873f04",
+        "b9b39367-9d0e-4899-a31d-d397e8b08324"
+      ]
+    },
+    {
+      "name": "Кнопки",
+      "uuid": "b36be7b4-8978-4b3f-bc32-b40000f19b37",
+      "origin": [
+        8,
+        0,
+        8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "children": [
+        "48205c6f-41c2-4989-a42b-e0a066ef8946",
+        "6fc18c50-a8ae-4dec-9241-f3d028557f76",
+        "f3b6930d-5c4b-49fa-a374-9df17a767643",
+        "e05f5f13-d1e7-40cf-a0b8-f876756fcdc2",
+        "00fe3049-ae13-47bd-89a0-4300af9105a3",
+        "875886d4-1f26-4d02-90dd-aef25fbd4139",
+        "f073c84c-cadd-46e9-97ff-6541650d3333",
+        "c483db5f-8068-4c3a-b6bf-f4257f89fb2d",
+        "43fc7522-aa7e-42cd-8600-1486ea162b57",
+        "dc034e8b-75d8-4f38-91bf-2bb4ec01fbae",
+        "b99c6c55-7cc3-4fd1-b656-13983aa96c84",
+        "129d38c7-3cff-46d0-a4f9-e11be50ff32d",
+        "ff94a421-4ac4-41c0-b38c-75e7cce8e02c",
+        "17e70215-8d41-476e-9c81-8b14a32764dd",
+        "7c274945-a8a1-45a1-bd37-9dae3c3336ea"
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "plastic_shadow.png",
+      "id": "0",
+      "uuid": "8327fbbd-71ec-495e-9937-450711126e0f",
+      "mode": "bitmap",
+      "visible": true,
+      "saved": true,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAABI0lEQVR4nE1SUW7FMAjL6gjUSL3lLrCvHTzSi7CKNDV+Yo+PNAEKtuHr9+c7Iq7rmnO6u+6tNZJmNufsvZtZZrZthz5rLWWPMeacuY2kuwOo7Mw8zKy1BkAuAGOMT0/ubJ0Ang69d4V77yRVHkBEtNbO89Sfse1Ya933rQLCKgyZqVbcZAC4+xjjqV2cPs+yiFCVNwd9yquA8Mjjm7eoPiqpnWgIiaC7exW2ra8ux5wTwH3fegPQHNRNGsyd/e4wxiCpJJVcaxWTiDAzd7+uC8AzxyKqkpq3uqlPZpqZxHT3h3ShJ/mp0lpLIZKC+j/pGrM0qSfJ8zyr3DNp0SoMZiZB1a2A/csqyYsrSa2nwiQl0ev1esuamVqh8tbm6dSCKJvkH83IDGcFmFJXAAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "plastic_sand.png",
+      "id": "1",
+      "uuid": "4ae94550-94e3-4283-af44-05bda2214c40",
+      "mode": "bitmap",
+      "visible": true,
+      "saved": true,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAABLElEQVR4nF2SYWoFMQiEbQyKgZy7x+gNerlAgvKEspk+KfXPutlVZz7z8f31OcZg5ojIzNfrRUSqKiLnHBHZe+MkM82sI9t7qyrfoBsRwcyZWfVEdM5p7k5EY4zMRF5leFVVIlprRYSZtTEGEWUmeiBnZhHBcLotxhjuHhENRyISEfgDfiJC3pE35pzu3uszZLxuQAYw8FseahqUiQgUzznxN07gx92B5JFkZmutzASKtRacFMrMhE90bGsttMzMiEACPe6OtfBVhSF9zlnUMfof0Lzx2O2diHp1hRMMRLNyTNcbuDXgN7NzTpEtYXtvVJ5zoPl3DxDq7iICMsD/d49A92BlZsCp9rUZVcUGcC+fCXjAUCkp6Y/L3sEA501VzawuZilEjt3Vbc3MH4x6K0QE3GuHAAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "panel.png",
+      "id": "2",
+      "uuid": "0f689dd3-76bc-4e41-8d8c-0ff7c5a5c282",
+      "mode": "bitmap",
+      "visible": true,
+      "saved": true,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAABGUlEQVR4nF1SbYrFMAh0oygGerCF3fsfpJCiRHi8zj4pm1+t0flw8vX9+0NEZlZV7p6Z9Dmqmpn/6sPM5pxE1NWqwl1mRoSqXteFCjOPqkJfZqoqqj0z51xrASUiqmqoKjNHBDO3EmbGcFUdx+HuzGxmqvpmgAeQ9EyTXLee/h3QQESghp7MRBF9mQmSzJTeCUjqPnvvrvM9CYdvDxHRMroDwzCmnzoEj+atKoC1XRF5qies1cygu6rWWhAaEXvvFhN3GpiRiBARbBZ5w0/HzMzu3rsSMwMeqDojCMAVsP4YOhHgoW/OCZFEdBwHEZ3niY+x1mq8dgYzGIAYMwOiiMjeu+UiNeynd/p8lMPdoe/55jpBxN/MzPwCXM0I4njRwUgAAAAASUVORK5CYII="
+    },
+    {
+      "name": "white.png",
+      "id": "3",
+      "uuid": "e0a5f66d-ed65-4afd-b198-f96997b9c42c",
+      "mode": "bitmap",
+      "visible": true,
+      "saved": true,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAABMklEQVR4nE1SS4oEMQh1YlAqkIPPKWY79xMSFIWm6nWHdlFIoe9nfv7/ft1dVempqmJm9CJiZmOMiGBmEYmIVlW9d3mKiDLT3YkIX1X9hiCidl0Xur03EfWnsFxV4HF3ZjYzEWkRQUQgJSJmzsyIUNW1FrBUlZnHGGbWMAQw4KkqGMYYwKKHv6pUtUFrZmLBzM5QRLi7iMAxUG6Gb8UgZGZ3z0xV3XtDG1DanDMiwA4Z9dScE1jMjKzgvpkZPJykQWhmgOdPGG+Gsw1VmQkIDEFJfU5xm4aS4xLaqmqMgYjpieQ4fC+AAbznmURE752I5pxrLZC8U0Ka2HF3aIDC67qAUlXu3nGH3vvxffyc5qQy52wQLSKZiZSqyswQLv4c8lsSzgRSnJaZz/vD9FoL+xHxAh5ID9fEhsWeAAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "led.png",
+      "id": "4",
+      "uuid": "4b7cd89c-50a8-49f1-ba37-f25d49099fc1",
+      "mode": "bitmap",
+      "visible": true,
+      "saved": true,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAABGklEQVR4nF1SUYoFMQhzx6JU6BH3lnuzAYvyhGWat/JYvzqiSUzm6/75rqrMZGYR2Xszc0SoKhFV1ZyzTtGpkZl4EVFmvk51h5l7FHURUUQAlYjWWqpqZiDsNSISkYi4mr0rIqAB5PXHgM/LzD4FgAScgGTmzGz+UVV8qjGYea2FN8j5dN43QMB93yLCzLh47439iICBmMnMqw/AzhgDMvpoEcnMqlLVqnpcIiIzU1XIwFXuXlVjPJpxDLRdgAEpJMEWM8Mon6NVFe9r742AOy8sQ3pmujtA0Rxzzg67qgDcv4OI9AD67xuYWVUhFL4B2N0/M31c6iA7crjRHvzL+1kAsKpCdONhDZnC38f3HsUEXIdINN3dzDqNX0LsFh32lsYXAAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "panel_black.png",
+      "id": "5",
+      "uuid": "33acbb37-b589-49f8-a571-0de93cd8eba1",
+      "mode": "bitmap",
+      "visible": true,
+      "saved": true,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAABNUlEQVR4nE2SUYosMQhFfWNQLHBD72Nm/+sJRJQIQ/pOh/ajKiTq8d7k3/+f76rKzDGGmUUEEe29VZVeke+jqiKigZ+79yuIiJnvcXe7e1VFhJkR0VdmohMymDkzsc7Mvfecs7uZuburagBdVXtvM2Nm1IsIvvUuVtXM/JJXZCbQc040g5gb7o5efxrGGBEhIqqKAVAGVfQeWFUPAbYw81rrjoTUtdYn54iuKtSgQXeLyFWpqiLy2eUQ4N3VCgO628zgWHfDTDM7BAQ4OAYqIj4JmXkIqCOiiEAnZkbS3hvAqnJ3VWXmQURzzjEG8uBMRKAryNeuqjqEMcbVvda6awTIkHdGgjjYjMDdiYi7XwHdPecUkb9neI0joud5QMdzuPtw4rgEB5i5qpCNe3ieB8NcW7v7F+upLFp9hD+bAAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "rubber.png",
+      "id": "6",
+      "uuid": "3b375ef9-7a72-4565-9726-52b4c15557c7",
+      "mode": "bitmap",
+      "visible": true,
+      "saved": true,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAABH0lEQVR4nE1S7YoFIQh1xzgyQa9zYd//kYIbSsIyHXDHHxKm58P6+fx+3L33nplyIjP33q21vbeI9N4jQlUBzDkvEWmt5QkO3PfNbGatNVVlRUSeiqpmpruztPfOTDOLCAARUbRse7D1FWstEWHrnNPM1lq8yswxxsNAAGayvzn1NAAgVouIvbeZ8SIiyGlm8op52CLiYWArAWpYVWnAzw45D+DftJkxlzx24Pgp/ovbKAHuDoCqOBaHpw7Xfd9rrSIZY7CbFWY9w4x/0wC+32+JqRgHgutS1YvAAFS1984DAL5rGShjjdW1Fv8PDRR8RNSDUOrDMOfk4qmVfw4APYwxaENV3f2qHRdM750HQkQEVVD89f4FBC7FVamXBvAHlPISm8EfPVAAAAAASUVORK5CYII="
+    },
+    {
+      "name": "graphite_light.png",
+      "id": "7",
+      "uuid": "1579120e-f473-4463-8ccc-978179711d4b",
+      "mode": "bitmap",
+      "visible": true,
+      "saved": true,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAABKUlEQVR4nE2S0YosMQhE3TEoNOTv7stl//8LAh0sFJZ0MdI+zNAmlielP/9+/6tqVUXEnBNAf4qIu8srqurDP1UdY+y9ReS+bxGZc7q7qpqZiKgqf0+BiFCY4e4RUVVmVk9QlLqnwMwyMyIIQ5KqYkN5LrAPgFMAYDzRrHwAMaoKAIXM7MO+qpqZTFXVdV2k75r6gn1IT2FVBZCZlNh7A2CePc1sRASJRWTvbWZzThFZa7Wn9jVqrXW4qWdmNDQz3Z1UpAdAVBEZ7t4O0Hg+hsdNK0/G3c+jAay1+hJJ2nj7ToMeHFtVldycA8vYB09k5n3ftOe41Jfaq+5Dc7gmPD0dIgIAz97zMrPrut4jPyOOiDFG7xaXj5n3G3prBjW4dpTpHXmj9i7+AULWFSZCY+yBAAAAAElFTkSuQmCC"
+    },
+    {
+      "name": "switch.png",
+      "id": "8",
+      "uuid": "2fb4880e-8dfb-451b-ba58-09d1695aa926",
+      "mode": "bitmap",
+      "visible": true,
+      "saved": true,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAABIklEQVR4nE2SwW7EIAxE3RgZZSU+tOce+uFIQVhYWpHXuMshCmSw34zz9fvzraruLiLneY4xRERV55y11ohQ1XyutQ5Vva5L74V0rWVmImJmay0OebbWjohgY2b0oXCtdYzRWpNnRUTvvYhIKcXdwSilUJ4SYwzKQ6WqB+hmFhGllLXWdV18Rm0PnpnNOfeFiAAGylorh0jdnRcReb1e/wDksCnvPqWUzEru+7gtn32pQXxsUY8naxE5oPd7pTN0IjLnzAB42R7MjO4QkxguW2uYAWkHA1/Gn2ZSp8/UUO5J011Vz/MEgxJEl47nnBup9446R15rBRIwdNnnwF8ekXryuDs2IoIA/0xn9/xz3T3D5e+k1r6Qs+y9k9XnEBhl1noDjl0BWRVybS0AAAAASUVORK5CYII="
+    },
+    {
+      "name": "clay.png",
+      "id": "9",
+      "uuid": "e635fdd8-dd74-4a27-a6fa-5caea9612274",
+      "mode": "bitmap",
+      "visible": true,
+      "saved": true,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAABKUlEQVR4nE1SUYrFMAh0a1ASyLH2DnvHPd4DgxLhkU6R+lESO+PomJ//v18zU1UiykxmdndVdffWmoggCUxmXpmpqsxMRPi21ohIVffeQDOzqooIMx8Cart73gFa6WRmRBBRRBxC7x2/55wo5u5QIKI5JxGJCN0REY+CqqIMEY0xwIFyZq61MvNpycyggDtwmAo0Zu69MzNoV80KKejiOsYwMxFB9/h7wazWmpmBAyvdHebQHWaGCY+D7ykhiClReK0FY1DurIaZ0QaWhXONxMyfz6d2da21yrjKol7cka8+D6H3Xvt6oyGIzBhjrfW8AyDKH2RFpB4PzgDsvc/iMHT5gL6BhlprDSufcx4CVguXIsLdIVVPFfm993ka5WktbowBBDopl3H+An60CZIrPRfsAAAAAElFTkSuQmCC"
+    }
+  ]
+}

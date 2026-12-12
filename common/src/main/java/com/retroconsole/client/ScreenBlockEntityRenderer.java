@@ -73,8 +73,13 @@ public class ScreenBlockEntityRenderer implements BlockEntityRenderer<ScreenBloc
             float[] body = state.tone.bodyChannels();
             VertexConsumer shell = buf.getBuffer(RenderType.entityCutout(ChassisPalette.PLAIN));
             for (ScreenShell.Box b : boxes) {
-                boolean isBody = b.mat() == ScreenShell.Mat.BODY;
-                box(shell, ps.last(), b, isBody ? body : ChassisPalette.channels(b.mat().rgb()), shellLight);
+                float[] tint = switch (b.mat()) {
+                    case BODY -> body;
+                    case PLASTIC -> state.tone == RetroTone.CREAM
+                            ? ChassisPalette.channels(b.mat().rgb()) : body;
+                    default -> ChassisPalette.channels(b.mat().rgb());
+                };
+                box(shell, ps.last(), b, tint, shellLight);
             }
         }
 

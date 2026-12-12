@@ -10,7 +10,10 @@ import net.minecraft.util.StringRepresentable;
 public enum PadDesign implements StringRepresentable {
     SOFT("soft"),
     BRICK("brick"),
-    GRIP("grip");
+    GRIP("grip"),
+    TWO_BUTTON("two_button"),
+    STEPPED("stepped"),
+    SHORT_GRIP("short_grip");
 
     private final String name;
 

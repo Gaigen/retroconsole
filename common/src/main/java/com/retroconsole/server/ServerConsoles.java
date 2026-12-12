@@ -6,11 +6,17 @@ import com.retroconsole.config.RetroSettings;
 import com.retroconsole.emu.CoreManager;
 import com.retroconsole.emu.LibretroRuntime;
 import com.retroconsole.emu.ThreadedEmulatorRuntime;
+import com.retroconsole.library.RomLibrary;
+import com.retroconsole.library.RpgMakerRtp;
 import com.retroconsole.network.NetAccess;
+import com.retroconsole.network.RetroCoopRequest;
+import com.retroconsole.network.RetroCoopState;
+import com.retroconsole.network.RetroCoreOptionsPacket.Status;
+import com.retroconsole.network.RetroGameSaves;
 import com.retroconsole.network.RetroStopConsolePacket;
 import com.retroconsole.network.payload.RetroPayloads;
-import com.retroconsole.library.RpgMakerRtp;
 import com.retroconsole.platform.PlayerPaths;
+import com.retroconsole.platform.GameSaveFiles;
 import com.retroconsole.platform.Pcsx2MemcardSync;
 import com.retroconsole.platform.RetroConsolePaths;
 import com.retroconsole.platform.SaveStateManager;
@@ -25,11 +31,18 @@ import org.slf4j.LoggerFactory;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Consumer;
 
 public class ServerConsoles {
 
@@ -41,10 +54,6 @@ public class ServerConsoles {
     private static final ConcurrentHashMap<UUID, Set<UUID>> VIEWERS = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<UUID, FrameSenderThread> FRAME_SENDERS = new ConcurrentHashMap<>();
 
-    /** Co-op port assignments: consoleId -> (player UUID -> libretro port). Owner = port 0, P2 = port 1. */
-    private static final ConcurrentHashMap<UUID, ConcurrentHashMap<UUID, Integer>> PORTS =
-            new ConcurrentHashMap<>();
-
     /**
      * Players who set console volume to 0 (announced via RetroAudioSettingsPacket).
      * Written on the server thread, read from FrameSender threads.
@@ -53,34 +62,11 @@ public class ServerConsoles {
 
     private static CoreManager coreManager;
 
-    /** Background core shutdown — does not block server thread when breaking the block. */
-    private static final java.util.concurrent.ExecutorService SHUTDOWN_EXECUTOR =
-            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
-                Thread t = new Thread(r, "retro-console-shutdown");
-                t.setDaemon(true);
-                return t;
-            });
-
-    /** Background core boot — see {@link #startEmulator}. One at a time. */
-    private static final java.util.concurrent.ExecutorService START_EXECUTOR =
-            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
-                Thread t = new Thread(r, "retro-console-start");
-                t.setDaemon(true);
-                return t;
-            });
-
-    /**
-     * Save-state snapshot and restore. {@code LibretroCore} hands core calls to
-     * the core-owning thread and waits for the answer, and one {@code retro_run}
-     * can take seconds while a game boots (mkxp-z spends ~7 s on its first
-     * RGSS frames). Asking for a snapshot from the tick thread therefore stalled
-     * the world for as long as that frame lasted — the "Can't keep up! Running
-     * 4461ms behind" in the log. One thread keeps save and load requests in the
-     * order the player made them.
-     */
-    private static final java.util.concurrent.ExecutorService SAVE_EXECUTOR =
-            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
-                Thread t = new Thread(r, "retro-console-save");
+    // Queue native lifecycle and save requests in order without blocking server ticks.
+    private static final Object LIFECYCLE_LOCK = new Object();
+    private static final ExecutorService LIFECYCLE_EXECUTOR =
+            Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "retro-console-lifecycle");
                 t.setDaemon(true);
                 return t;
             });
@@ -102,7 +88,8 @@ public class ServerConsoles {
             String coreName,
             String romId,
             UUID ownerId,
-            long startedAtMillis
+            long startedAtMillis,
+            CoopSession coop
     ) {}
 
     public static void init() {
@@ -125,18 +112,7 @@ public class ServerConsoles {
 
     public static void startEmulator(UUID consoleId, BlockPos pos, String coreName, String romId,
                                      UUID ownerId, boolean loadAuto) {
-        consoleId = Objects.requireNonNull(consoleId);
-        pos = pos.immutable();
-        POSITIONS.put(consoleId, pos);
-
-        Entry existing = ENTRIES.get(consoleId);
-        if (existing != null) {
-            if (existing.romId().equals(romId) && existing.coreName().equals(coreName)
-                    && Objects.equals(existing.ownerId(), ownerId)) {
-                return;
-            }
-            stopEmulator(consoleId);
-        }
+        Objects.requireNonNull(consoleId);
         if (coreManager == null) init();
 
         var coreInfo = coreManager.findCore(coreName);
@@ -151,83 +127,111 @@ public class ServerConsoles {
         Path romPath = RetroConsolePaths.resolveRomFile(romId).orElse(null);
         if (romPath == null) { LOGGER.error("ROM rejected or not found: {}", romId); return; }
 
-        // Only the cheap part stays on the caller's (server) thread. The boot —
-        // core slot copy, LoadLibrary, retro_load_game — used to block the world
-        // tick for seconds, which in singleplayer reads as the whole process
-        // freezing, so it runs on START_EXECUTOR and publishes the Entry itself.
         PlayerPaths playerPaths = ownerId != null
                 ? PlayerPaths.forPlayer(ownerId)
                 : PlayerPaths.shared();
-        long token = BOOT_SEQ.incrementAndGet();
-        BOOT_TOKENS.put(consoleId, token);
-        long startedNs = System.nanoTime();
-        UUID bootId = consoleId;   // consoleId is a reassigned parameter — not capturable
-        LOGGER.info("Booting {} for {} (console={}, owner={})",
-                coreName, romId, bootId, ownerId);
-        START_EXECUTOR.execute(() -> bootEmulator(
-                bootId, coreInfo.path(), romPath, playerPaths,
-                coreName, romId, ownerId, loadAuto, token, startedNs));
+        synchronized (LIFECYCLE_LOCK) {
+            Entry existing = ENTRIES.get(consoleId);
+            if (existing != null) {
+                if (existing.romId().equals(romId) && existing.coreName().equals(coreName)
+                        && Objects.equals(existing.ownerId(), ownerId)) {
+                    POSITIONS.put(consoleId, pos.immutable());
+                    return;
+                }
+                stopEmulator(consoleId);
+            }
+            POSITIONS.put(consoleId, pos.immutable());
+            long token = BOOT_SEQ.incrementAndGet();
+            BOOT_TOKENS.put(consoleId, token);
+            long startedNs = System.nanoTime();
+            LOGGER.info("Queueing {} for {} (console={}, owner={})",
+                    coreName, romId, consoleId, ownerId);
+            LIFECYCLE_EXECUTOR.execute(() -> bootEmulator(
+                    consoleId, coreInfo.path(), romPath, playerPaths,
+                    coreName, romId, ownerId, loadAuto, token, startedNs));
+        }
     }
 
     /**
-     * Runs on {@code retro-console-start}. Publishes the console into the maps
+     * Runs on the lifecycle worker. Publishes the console into the maps
      * once the core is up; if the request was superseded meanwhile the freshly
      * booted runtime is thrown away instead of being leaked.
      */
     private static void bootEmulator(UUID consoleId, Path corePath, Path romPath,
                                      PlayerPaths playerPaths, String coreName, String romId,
                                      UUID ownerId, boolean loadAuto, long token, long startedNs) {
+        if (!Objects.equals(BOOT_TOKENS.get(consoleId), token)) return;
         LibretroRuntime runtime = null;
+        boolean published = false;
+        var report = new CoreLifecycleLog(consoleId, coreName, romId);
         try {
-            runtime = coreManager.loadCoreAndGame(corePath, romPath, playerPaths);
-        } catch (Throwable t) {
-            LOGGER.error("Core boot crashed for {}: {}", coreName, t.getMessage(), t);
+            report.record("boot.begin");
+            if (coreName.toLowerCase(Locale.ROOT).startsWith("dolphin_libretro")
+                    && RomLibrary.isPs2Iso(romPath)) {
+                report.record("boot.incompatible_content");
+                if (BOOT_TOKENS.remove(consoleId, token)) {
+                    LOGGER.warn("Rejected PS2 disc {} for Dolphin", romId);
+                    notifyOwnerDeferred(ownerId, Component.translatable("retroconsole.error.dolphin_ps2"));
+                }
+                return;
+            }
+            runtime = coreManager.loadCoreAndGame(corePath, romPath, playerPaths, report::record);
+            if (runtime == null) {
+                report.record("boot.rejected");
+                if (BOOT_TOKENS.remove(consoleId, token)) {
+                    Component message = loadFailureMessage(coreName, romId);
+                    LOGGER.error(message.getString());
+                    notifyOwnerDeferred(ownerId, message);
+                }
+                return;
+            }
+            if (!Objects.equals(BOOT_TOKENS.get(consoleId), token)) return;
+
+            if (loadAuto) {
+                report.record("boot.resume");
+                runtime.runFrame();
+                runtime.runFrame();
+                boolean loaded = SaveStateManager.loadAutoOrSlot(
+                        runtime.getCore(), romId, romPath, playerPaths);
+                LOGGER.info("Continue load for {} -> {}", romId, loaded);
+            }
+
+            int w = Math.max(runtime.getWidth(), 1);
+            int h = Math.max(runtime.getHeight(), 1);
+            ThreadedEmulatorRuntime threaded = new ThreadedEmulatorRuntime(runtime, w, h);
+            FrameSenderThread sender = new FrameSenderThread(consoleId, threaded, runtime);
+            Entry entry = new Entry(runtime, threaded, new int[w * h], coreName, romId, ownerId,
+                    System.currentTimeMillis(), new CoopSession(runtime.getCore()));
+
+            report.record("boot.start_frames");
+            synchronized (LIFECYCLE_LOCK) {
+                if (!BOOT_TOKENS.remove(consoleId, token)) return;
+                ENTRIES.put(consoleId, entry);
+                FRAME_SENDERS.put(consoleId, sender);
+                published = true;
+                threaded.start();
+                sender.start();
+            }
+            if (ownerId != null) ServerPlayStats.onLaunch(ownerId, romId);
+            report.record("boot.ready");
+            LOGGER.info("Started {} emulator {} at {} ({}x{}, owner={}, loadAuto={}) in {} ms",
+                    coreName, consoleId, getPosition(consoleId), w, h, ownerId, loadAuto,
+                    (System.nanoTime() - startedNs) / 1_000_000L);
+        } catch (LibretroCore.RenderApiUnavailable ex) {
+            report.failure("boot.graphics_api_unavailable", ex);
+            if (BOOT_TOKENS.remove(consoleId, token)) {
+                notifyOwnerDeferred(ownerId, Component.translatable("retroconsole.error.graphics_api", ex.api()));
+            }
+        } catch (Exception | LinkageError ex) {
+            report.failure("boot.failed", ex);
+            LOGGER.error("Core boot failed for {} ({})", coreName, romId, ex);
+            if (BOOT_TOKENS.remove(consoleId, token)) {
+                notifyOwnerDeferred(ownerId, loadFailureMessage(coreName, romId));
+            }
+        } finally {
+            BOOT_TOKENS.remove(consoleId, token);
+            if (runtime != null && !published) closeRuntime(runtime, report);
         }
-
-        // Claim the request: whoever removes the token owns the cleanup, so a
-        // stop/power-off that landed during the load wins and this boot drops out.
-        if (!BOOT_TOKENS.remove(consoleId, token)) {
-            if (runtime != null) scheduleClose(runtime, consoleId);
-            LOGGER.info("Boot of {} cancelled — console {} was stopped or restarted", romId, consoleId);
-            return;
-        }
-        if (runtime == null) {
-            Component message = loadFailureMessage(coreName, romId);
-            LOGGER.error(message.getString());
-            notifyOwnerDeferred(ownerId, message);
-            return;
-        }
-
-        if (loadAuto) {
-            runtime.runFrame();
-            runtime.runFrame();
-            boolean loaded = SaveStateManager.loadAutoOrSlot(
-                    runtime.getCore(), romId, romPath, playerPaths);
-            LOGGER.info("Continue load for {} -> {}", romId, loaded);
-        }
-
-        int w = Math.max(runtime.getWidth(), 1);
-        int h = Math.max(runtime.getHeight(), 1);
-        int[] buf = new int[w * h];
-
-        ThreadedEmulatorRuntime threaded = new ThreadedEmulatorRuntime(runtime, w, h);
-        threaded.start();
-
-        FrameSenderThread sender = new FrameSenderThread(consoleId, threaded, runtime);
-        sender.start();
-
-        ENTRIES.put(consoleId, new Entry(runtime, threaded, buf, coreName, romId, ownerId,
-                System.currentTimeMillis()));
-        FRAME_SENDERS.put(consoleId, sender);
-        ConcurrentHashMap<UUID, Integer> portMap = new ConcurrentHashMap<>();
-        if (ownerId != null) portMap.put(ownerId, 0);
-        PORTS.put(consoleId, portMap);
-        if (ownerId != null) {
-            ServerPlayStats.onLaunch(ownerId, romId);
-        }
-        LOGGER.info("Started {} emulator {} at {} ({}x{}, owner={}, loadAuto={}) in {} ms",
-                coreName, consoleId, getPosition(consoleId), w, h, ownerId, loadAuto,
-                (System.nanoTime() - startedNs) / 1_000_000L);
     }
 
     public static void updatePosition(UUID consoleId, BlockPos pos) {
@@ -246,62 +250,64 @@ public class ServerConsoles {
 
     public static void stopEmulator(UUID consoleId) {
         if (consoleId == null) return;
-        // Cancels a boot still in flight; it sees the token gone and drops its runtime.
-        BOOT_TOKENS.remove(consoleId);
-        Entry e = ENTRIES.remove(consoleId);
-        BlockPos pos = POSITIONS.get(consoleId);
-        FrameSenderThread sender = FRAME_SENDERS.remove(consoleId);
-        VIEWERS.remove(consoleId);
-        PORTS.remove(consoleId);
-        POSITIONS.remove(consoleId);
+        BlockPos pos;
+        synchronized (LIFECYCLE_LOCK) {
+            pos = POSITIONS.remove(consoleId);
+            VIEWERS.remove(consoleId);
+            queueTeardown(consoleId);
+        }
         if (pos != null) {
             notifyConsoleStopped(consoleId, pos);
         }
-        if (e == null) {
-            if (sender != null) SHUTDOWN_EXECUTOR.execute(sender::stopAndJoin);
-            return;
-        }
+    }
+
+    // Caller holds LIFECYCLE_LOCK so a new boot cannot enter the queue ahead of close.
+    private static void queueTeardown(UUID consoleId) {
+        BOOT_TOKENS.remove(consoleId);
+        Entry e = ENTRIES.remove(consoleId);
+        FrameSenderThread sender = FRAME_SENDERS.remove(consoleId);
+        if (sender != null) sender.stopSender();
+        if (e == null) return;
         LOGGER.info("stopEmulator({}): core={}, rom={}", consoleId, e.coreName(), e.romId());
-        if (e.ownerId() != null) {
-            long sec = Math.max(0, (System.currentTimeMillis() - e.startedAtMillis()) / 1000);
-            ServerPlayStats.addPlaytime(e.ownerId(), e.romId(), sec);
-        }
-        // Teardown blocks for seconds (frame-thread join, save-state snapshot, GL
-        // context destroy). It used to run on the server thread on every power-off
-        // and on every game switch, freezing the world while it did.
-        SHUTDOWN_EXECUTOR.execute(() -> teardown(consoleId, e, sender));
-    }
-
-    /** Frame-thread join, auto-save snapshot and core close — shutdown thread only. */
-    private static void teardown(UUID consoleId, Entry e, FrameSenderThread sender) {
-        if (sender != null) sender.stopAndJoin();
-        e.threaded().stop();
-        // A core that ended its own runtime has no live sandbox left to snapshot.
-        boolean saved = e.runtime().getCore().coreExitCode() == 0
-                && SaveStateManager.saveAuto(
-                        e.runtime().getCore(), e.romId(), e.runtime().getPlayerPaths());
-        LOGGER.info("Auto save on stop {} -> {}", e.romId(), saved);
-        scheduleClose(e.runtime(), consoleId);
-    }
-
-    private static void scheduleClose(LibretroRuntime runtime, UUID consoleId) {
-        SHUTDOWN_EXECUTOR.submit(() -> {
+        long seconds = Math.max(0, (System.currentTimeMillis() - e.startedAtMillis()) / 1000);
+        LIFECYCLE_EXECUTOR.execute(() -> {
             try {
-                runtime.close();
-                LOGGER.info("Core shutdown finished for {}", consoleId);
-            } catch (Exception ex) {
-                LOGGER.warn("Core shutdown failed for {}: {}", consoleId, ex.getMessage());
+                ServerPlayStats.addPlaytime(e.ownerId(), e.romId(), seconds);
+            } finally {
+                teardown(consoleId, e, sender);
             }
         });
     }
 
-    private static void awaitShutdown(long timeoutSec) {
+    /** Frame-thread join, auto-save snapshot and core close on the lifecycle worker. */
+    private static void teardown(UUID consoleId, Entry e, FrameSenderThread sender) {
+        var report = new CoreLifecycleLog(consoleId, e.coreName(), e.romId());
+        report.record("stop.frames");
+        if (sender != null) sender.stopAndJoin();
+        e.threaded().stop();
         try {
-            SHUTDOWN_EXECUTOR.submit(() -> null).get(timeoutSec, java.util.concurrent.TimeUnit.SECONDS);
-        } catch (java.util.concurrent.TimeoutException e) {
-            LOGGER.warn("Core shutdown still running after {}s", timeoutSec);
-        } catch (Exception e) {
-            LOGGER.debug("Shutdown wait: {}", e.getMessage());
+            if (e.runtime().getCore().coreExitCode() == 0) {
+                report.record("stop.autosave");
+                boolean saved = SaveStateManager.saveAuto(
+                        e.runtime().getCore(), e.romId(), e.runtime().getPlayerPaths());
+                LOGGER.info("Auto save on stop {} -> {}", e.romId(), saved);
+            }
+        } catch (Exception | LinkageError ex) {
+            report.failure("stop.autosave_failed", ex);
+            LOGGER.warn("Autosave on stop failed for {}", consoleId, ex);
+        } finally {
+            closeRuntime(e.runtime(), report);
+        }
+    }
+
+    private static void closeRuntime(LibretroRuntime runtime, CoreLifecycleLog report) {
+        report.record("stop.close");
+        try {
+            runtime.close();
+            report.record("stop.complete");
+        } catch (Exception | LinkageError ex) {
+            report.failure("stop.close_failed", ex);
+            LOGGER.warn("Core shutdown failed for {}", report.consoleId(), ex);
         }
     }
 
@@ -415,59 +421,52 @@ public class ServerConsoles {
         return e != null ? e.runtime().getCore() : null;
     }
 
-    public static void handleInput(UUID consoleId, int buttonId, boolean pressed) {
-        handleInput(consoleId, 0, buttonId, pressed);
-    }
-
-    public static void handleInput(UUID consoleId, int port, int buttonId, boolean pressed) {
+    public static void handleInput(UUID consoleId, UUID player, int buttonId, boolean pressed) {
         Entry e = ENTRIES.get(consoleId);
-        if (e != null) e.runtime().setButton(port, buttonId, pressed);
+        if (e != null) e.coop().button(player, buttonId, pressed);
     }
 
-    public static void handleAnalog(UUID consoleId, int stick, int axis, short value) {
-        handleAnalog(consoleId, 0, stick, axis, value);
-    }
-
-    public static void handleAnalog(UUID consoleId, int port, int stick, int axis, short value) {
+    public static void handleAnalog(UUID consoleId, UUID player, short lx, short ly, short rx, short ry) {
         Entry e = ENTRIES.get(consoleId);
-        if (e != null) e.runtime().setAnalog(port, stick, axis, value);
+        if (e != null) e.coop().analog(player, lx, ly, rx, ry);
     }
 
-    public static void handlePointer(UUID consoleId, short x, short y, boolean pressed) {
+    public static void handleTriggers(UUID consoleId, UUID player, short left, short right, int pressed) {
         Entry e = ENTRIES.get(consoleId);
-        if (e != null) e.runtime().setPointer(x, y, pressed);
+        if (e != null) e.coop().triggers(player, left, right, pressed);
     }
 
-    public static void handleKey(UUID consoleId, int retroKey, boolean pressed) {
+    public static void handlePointer(UUID consoleId, UUID player, short x, short y, boolean pressed) {
         Entry e = ENTRIES.get(consoleId);
-        if (e != null) e.runtime().setKey(retroKey, pressed);
+        if (e != null) e.coop().pointer(player, x, y, pressed);
     }
 
-    public static void handleMouse(UUID consoleId, int dx, int dy, int buttons, int wheel) {
+    public static void handleKey(UUID consoleId, UUID player, int retroKey, boolean pressed) {
         Entry e = ENTRIES.get(consoleId);
-        if (e == null) return;
-        e.runtime().setMouseDelta(dx, dy);
-        e.runtime().setMouseButtons(buttons);
-        e.runtime().setMouseWheel(wheel);
+        if (e != null) e.coop().key(player, retroKey, pressed);
+    }
+
+    public static void handleMouse(UUID consoleId, UUID player, int dx, int dy, int buttons, int wheel) {
+        Entry e = ENTRIES.get(consoleId);
+        if (e != null) e.coop().mouse(player, dx, dy, buttons, wheel);
     }
 
     public static void handleSaveState(UUID consoleId, int slot, boolean save, boolean auto) {
-        Entry e = ENTRIES.get(consoleId);
-        if (e == null) return;
-        if (auto) {
-            if (!save) return;
-            SAVE_EXECUTOR.execute(() -> {
-                boolean ok = SaveStateManager.saveAuto(
-                        e.runtime().getCore(), e.romId(), e.runtime().getPlayerPaths());
-                LOGGER.info("Auto save state @ {} -> {}", consoleId, ok);
+        if (auto ? !save : slot < 0 || slot > SaveStateManager.MAX_SLOT) return;
+        synchronized (LIFECYCLE_LOCK) {
+            Entry e = ENTRIES.get(consoleId);
+            if (e == null) return;
+            LIFECYCLE_EXECUTOR.execute(() -> {
+                if (auto) {
+                    boolean ok = SaveStateManager.saveAuto(
+                            e.runtime().getCore(), e.romId(), e.runtime().getPlayerPaths());
+                    LOGGER.info("Auto save state @ {} -> {}", consoleId, ok);
+                } else {
+                    boolean ok = save ? e.runtime().saveState(slot) : e.runtime().loadState(slot);
+                    LOGGER.info("Save state {} slot {} @ {} -> {}", save ? "write" : "load", slot, consoleId, ok);
+                }
             });
-            return;
         }
-        if (slot < 0 || slot > SaveStateManager.MAX_SLOT) return;
-        SAVE_EXECUTOR.execute(() -> {
-            boolean ok = save ? e.runtime().saveState(slot) : e.runtime().loadState(slot);
-            LOGGER.info("Save state {} slot {} @ {} -> {}", save ? "write" : "load", slot, consoleId, ok);
-        });
     }
 
     public static void addViewer(UUID consoleId, UUID playerId) {
@@ -477,6 +476,8 @@ public class ServerConsoles {
     public static void removeViewer(UUID consoleId, UUID playerId) {
         Set<UUID> viewers = VIEWERS.get(consoleId);
         if (viewers != null) viewers.remove(playerId);
+        Entry e = ENTRIES.get(consoleId);
+        if (e != null) e.coop().release(playerId);
     }
 
     public static void removeViewerEverywhere(UUID playerId) {
@@ -485,31 +486,36 @@ public class ServerConsoles {
         }
     }
 
-    public static int getPort(UUID consoleId, UUID playerId) {
-        ConcurrentHashMap<UUID, Integer> portMap = PORTS.get(consoleId);
-        if (portMap == null) return 0;
-        Integer port = portMap.get(playerId);
-        return port != null ? port : 0;
+    public static RetroCoopState.Status selectCoop(UUID consoleId, UUID playerId, int seat) {
+        Entry e = ENTRIES.get(consoleId);
+        return e == null ? RetroCoopState.Status.UNAVAILABLE : e.coop().select(playerId, seat);
     }
 
-    public static boolean joinCoop(UUID consoleId, UUID playerId) {
-        ConcurrentHashMap<UUID, Integer> portMap = PORTS.get(consoleId);
-        if (portMap == null) return false;
-        Integer existing = portMap.get(playerId);
-        if (existing != null && existing == 1) return true;
-        if (portMap.containsValue(1)) return false;
-        portMap.put(playerId, 1);
-        LOGGER.info("Co-op: player {} joined as P2 at {}", playerId, consoleId);
-        return true;
-    }
-
-    public static void leaveCoop(UUID consoleId, UUID playerId) {
-        ConcurrentHashMap<UUID, Integer> portMap = PORTS.get(consoleId);
-        if (portMap == null) return;
-        Integer removed = portMap.remove(playerId);
-        if (removed != null && removed == 1) {
-            LOGGER.info("Co-op: player {} left P2 at {}", playerId, consoleId);
+    public static RetroCoopState coopState(UUID consoleId, ServerPlayer player, RetroCoopRequest request) {
+        Entry e = ENTRIES.get(consoleId);
+        if (e == null) return unavailableCoop(request);
+        UUID session = e.runtime().getCore().coreOptionSession();
+        CoopSession coop = e.coop();
+        UUID playerId = player.getUUID();
+        var status = RetroCoopState.Status.READY;
+        if (request.selection() != RetroCoopRequest.LIST) {
+            status = session.equals(request.session()) ? coop.select(playerId, request.selection())
+                    : RetroCoopState.Status.STALE;
         }
+        List<RetroCoopState.Seat> seats = new ArrayList<>();
+        for (var port : coop.ports()) {
+            UUID occupantId = coop.occupant(port.index());
+            ServerPlayer occupant = occupantId == null ? null : player.serverLevel().getServer()
+                    .getPlayerList().getPlayer(occupantId);
+            String name = occupant == null ? "" : occupant.getGameProfile().getName();
+            seats.add(new RetroCoopState.Seat(port.index(), port.device(), name));
+        }
+        return new RetroCoopState(request.requestId(), session, status, coop.selection(playerId), seats);
+    }
+
+    public static RetroCoopState unavailableCoop(RetroCoopRequest request) {
+        return new RetroCoopState(request.requestId(), RetroCoopRequest.NO_SESSION, RetroCoopState.Status.UNAVAILABLE,
+                RetroCoopRequest.WATCH, List.of());
     }
 
     public static boolean isOwner(UUID consoleId, UUID playerId) {
@@ -518,9 +524,7 @@ public class ServerConsoles {
     }
 
     public static void releasePortEverywhere(UUID playerId) {
-        for (ConcurrentHashMap<UUID, Integer> portMap : PORTS.values()) {
-            portMap.remove(playerId);
-        }
+        for (Entry e : ENTRIES.values()) e.coop().release(playerId);
     }
 
     public static Set<UUID> viewers(UUID consoleId) {
@@ -557,79 +561,81 @@ public class ServerConsoles {
         return coreManager.getCores().stream().map(CoreManager.CoreInfo::name).toList();
     }
 
+    public static Path findInstalledCore(String name) {
+        if (coreManager == null) init();
+        CoreManager.CoreInfo core = coreManager.findCore(name);
+        return core == null ? null : core.path();
+    }
+
+    public static void probeCoreSettings(UUID consoleId, String coreName, Path corePath, Path romPath,
+                                         UUID ownerId, Consumer<Status> complete) {
+        LIFECYCLE_EXECUTOR.execute(() -> {
+            if (ENTRIES.values().stream().anyMatch(entry -> entry.coreName().equals(coreName))) {
+                complete.accept(Status.IN_USE);
+                return;
+            }
+            var report = new CoreLifecycleLog(consoleId, coreName, "");
+            PlayerPaths paths = PlayerPaths.forPlayer(ownerId);
+            report.record("probe.begin");
+            try (LibretroCore core = LibretroCore.load(corePath, paths.systemDir().toString(),
+                    paths.saveDir().toString(), RetroConsolePaths.coreOptionsDir(), romPath)) {
+                core.publishCoreSettings(true);
+            } catch (Exception | LinkageError ex) {
+                report.failure("probe.failed", ex);
+                LOGGER.warn("Could not read settings from {}", coreName, ex);
+                complete.accept(Status.IO_ERROR);
+                return;
+            }
+            report.record("probe.complete");
+            complete.accept(Status.READY);
+        });
+    }
+
+    public static void accessGameSaves(RetroGameSaves.Request request, Path rom, UUID playerId,
+                                       Consumer<RetroGameSaves> complete) {
+        boolean wasRunning = isSaveInUse(rom, playerId);
+        LIFECYCLE_EXECUTOR.execute(() -> {
+            try {
+                complete.accept(GameSaveFiles.access(request, rom, PlayerPaths.forPlayer(playerId),
+                        wasRunning || isSaveInUse(rom, playerId)));
+            } catch (java.io.IOException | RuntimeException ex) {
+                LOGGER.warn("Could not manage saves for {}", request.romId(), ex);
+                complete.accept(new RetroGameSaves(request.requestId(), RetroGameSaves.Status.IO_ERROR, List.of()));
+            }
+        });
+    }
+
+    private static boolean isSaveInUse(Path rom, UUID owner) {
+        String fileName = rom.getFileName().toString();
+        return ENTRIES.values().stream().anyMatch(entry -> owner.equals(entry.ownerId())
+                // Manual state and battery paths use the basename even across different systems.
+                && fileName.equalsIgnoreCase(entry.runtime().getRomPath().getFileName().toString()));
+    }
+
     public static int videoDistance() { return RetroSettings.videoDistance(); }
 
     public static int audioDistance() { return RetroSettings.audioDistance(); }
 
     public static void stopAll() {
         LOGGER.info("stopAll(): shutting down {} emulator(s)", ENTRIES.size());
-
-        // Invalidate pending boots and let the one in flight drop its runtime
-        // before the maps below are cleared — otherwise it would publish a
-        // console nobody shuts down.
-        BOOT_TOKENS.clear();
+        Future<?> drain;
+        synchronized (LIFECYCLE_LOCK) {
+            BOOT_TOKENS.clear();
+            for (UUID consoleId : List.copyOf(ENTRIES.keySet())) queueTeardown(consoleId);
+            VIEWERS.clear();
+            AUDIO_MUTED.clear();
+            POSITIONS.clear();
+            drain = LIFECYCLE_EXECUTOR.submit(() -> {});
+        }
         try {
-            START_EXECUTOR.submit(() -> null).get(10, java.util.concurrent.TimeUnit.SECONDS);
-        } catch (Exception e) {
-            LOGGER.debug("Boot drain wait: {}", e.getMessage());
-        }
-
-        List<FrameSenderThread> senders = new ArrayList<>(FRAME_SENDERS.values());
-        FRAME_SENDERS.clear();
-        for (FrameSenderThread sender : senders) sender.stopSender();
-        for (FrameSenderThread sender : senders) sender.stopAndJoin();
-
-        List<Entry> entries = new ArrayList<>(ENTRIES.values());
-        ENTRIES.clear();
-        VIEWERS.clear();
-        PORTS.clear();
-        AUDIO_MUTED.clear();
-        POSITIONS.clear();
-        List<LibretroRuntime> runtimes = new ArrayList<>(entries.size());
-        for (Entry e : entries) {
-            if (e.ownerId() != null) {
-                long sec = Math.max(0, (System.currentTimeMillis() - e.startedAtMillis()) / 1000);
-                ServerPlayStats.addPlaytime(e.ownerId(), e.romId(), sec);
-            }
-            e.threaded().stop();
-            // Same guard as stopEmulator: nothing left to snapshot after a core exit.
-            boolean saved = e.runtime().getCore().coreExitCode() == 0
-                    && SaveStateManager.saveAuto(
-                            e.runtime().getCore(), e.romId(), e.runtime().getPlayerPaths());
-            LOGGER.info("Auto save on stopAll {} -> {}", e.romId(), saved);
-            runtimes.add(e.runtime());
-        }
-        if (runtimes.isEmpty()) {
-            awaitShutdown(2);
-            LOGGER.info("All emulators stopped.");
-            return;
-        }
-
-        java.util.concurrent.ExecutorService pool =
-                java.util.concurrent.Executors.newFixedThreadPool(
-                        Math.min(runtimes.size(), 4), r2 -> {
-                            Thread t = new Thread(r2, "retro-console-stopall");
-                            t.setDaemon(true);
-                            return t;
-                        });
-        for (LibretroRuntime runtime : runtimes) {
-            pool.submit(() -> {
-                try {
-                    runtime.close();
-                } catch (Exception ex) {
-                    LOGGER.warn("Core shutdown failed: {}", ex.getMessage());
-                }
-            });
-        }
-        pool.shutdown();
-        try {
-            if (!pool.awaitTermination(20, java.util.concurrent.TimeUnit.SECONDS)) {
-                LOGGER.warn("Some cores did not shut down within 20s");
-            }
+            drain.get(20, TimeUnit.SECONDS);
+            LOGGER.info("Emulator lifecycle queue drained.");
+        } catch (TimeoutException e) {
+            LOGGER.warn("Core shutdown still running after 20s");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+        } catch (java.util.concurrent.ExecutionException e) {
+            LOGGER.warn("Could not drain the emulator lifecycle queue", e);
         }
-        awaitShutdown(2);
-        LOGGER.info("All emulators stopped.");
     }
 }

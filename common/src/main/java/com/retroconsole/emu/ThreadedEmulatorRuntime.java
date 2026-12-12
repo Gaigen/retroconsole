@@ -87,22 +87,19 @@ public class ThreadedEmulatorRuntime {
 
     public synchronized void stop() {
         running = false;
-        if (thread != null) {
+        if (thread == null) return;
+        // Interrupting a caller waiting on the Windows core worker does not stop retro_run.
+        // Wait for the frame to return before saving or unloading the core.
+        boolean interrupted = false;
+        while (thread.isAlive()) {
             try {
-                thread.join(3000);
+                thread.join();
             } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+                interrupted = true;
             }
-            if (thread.isAlive()) {
-                thread.interrupt();
-                try {
-                    thread.join(1000);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-            }
-            thread = null;
         }
+        thread = null;
+        if (interrupted) Thread.currentThread().interrupt();
     }
 
     public boolean isRunning() { return running; }

@@ -28,7 +28,12 @@ public final class ScreenShell {
         TEAL(ChassisPalette.TEAL),
         MINT(ChassisPalette.MINT),
         RED(ChassisPalette.RED),
-        GOLD(ChassisPalette.GOLD);
+        GOLD(ChassisPalette.GOLD),
+        PLASTIC(0xB5AB99),
+        GASKET(0x393632),
+        GLASS(0x182526),
+        SWITCH(0x726E63),
+        AMBER(0xF5AF48);
 
         private final int rgb;
 
@@ -91,6 +96,14 @@ public final class ScreenShell {
         float w = gridW * 16.0f;
         float h = gridH * 16.0f;
         Tile tile = new Tile(out, col, row, mount.shift(design));
+
+        if (design == ScreenDesign.CABINET) {
+            for (Box piece : CabinetModel.PARTS) {
+                tile.add(stretch(piece.x0(), w), stretch(piece.y0(), h), piece.z0(),
+                        stretch(piece.x1(), w), stretch(piece.y1(), h), piece.z1(), piece.mat());
+            }
+            return;
+        }
 
         if (design.bezel() <= 0.0f) {
             // Frameless front: the whole face is video and only the body behind it is
@@ -163,6 +176,36 @@ public final class ScreenShell {
             }
             case WALL -> tile.add(w - 1.5f, 0.1875f, 0.1875f, w - 1.0f, 0.375f, 0.25f, Mat.TEAL);
             default -> { }
+        }
+    }
+
+    // Keep details on the nearest edge and stretch the pieces crossing the centre.
+    private static float stretch(float coordinate, float extent) {
+        return coordinate < 8 ? coordinate : coordinate + extent - 16;
+    }
+
+    private static final class CabinetModel {
+        private static final String RESOURCE = "/assets/retroconsole/models/block/screen/cabinet_1x1.json";
+        private static final List<Box> PARTS = load();
+
+        private static List<Box> load() {
+            try (var stream = java.util.Objects.requireNonNull(ScreenShell.class.getResourceAsStream(RESOURCE), RESOURCE);
+                 var reader = new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8)) {
+                var parts = new ArrayList<Box>();
+                var model = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                for (var element : model.getAsJsonArray("elements")) {
+                    var part = element.getAsJsonObject();
+                    var from = part.getAsJsonArray("from");
+                    var to = part.getAsJsonArray("to");
+                    String material = part.get("name").getAsString().split(" ", 2)[0];
+                    parts.add(new Box(from.get(0).getAsFloat(), from.get(1).getAsFloat(), from.get(2).getAsFloat(),
+                            to.get(0).getAsFloat(), to.get(1).getAsFloat(), to.get(2).getAsFloat(),
+                            Mat.valueOf(material.toUpperCase(java.util.Locale.ROOT)), false));
+                }
+                return List.copyOf(parts);
+            } catch (java.io.IOException ex) {
+                throw new java.io.UncheckedIOException(ex);
+            }
         }
     }
 

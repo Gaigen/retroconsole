@@ -29,6 +29,8 @@ dependencies {
     compileOnly "net.neoforged:neoforge:${neo_version}"
     // JNA for loading native libretro cores (.so/.dll)
     compileOnly 'net.java.dev.jna:jna:5.14.0'
+    // ConsoleAccessTest reads and writes Minecraft NBT.
+    testImplementation "net.neoforged:neoforge:${neo_version}"
     testImplementation 'net.java.dev.jna:jna:5.14.0'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.3'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
