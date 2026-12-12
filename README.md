@@ -8,7 +8,13 @@
 
 Forge and Fabric mod for **Minecraft 1.20.1** that runs [libretro](https://www.libretro.com/) cores inside the game. Place a console block in the world, pick a game from the built-in library UI, and play on an in-world TV screen or in a fullscreen viewer.
 
-**Version:** 0.4.0-beta.1
+**Version:** 0.4.0
+
+## Pocket Slate Games
+
+Install [Pocket Slate 0.1.0-chromium.35](https://github.com/Gaigen/pocket-slate/releases) or newer for your Minecraft version and loader to get **Games** in the phone launcher. Games uses your local RetroConsole library, installed cores and save files. It works in the expanded phone view and with the phone held in both hands.
+
+To build with a local Pocket Slate JAR, pass `-PphoneFabricJar=<path>` for Fabric or `-PphoneForgeJar=<path>` for the other loader.
 
 ## Download
 
@@ -16,12 +22,12 @@ Build the JARs locally using the commands below, or use a matching build supplie
 
 | Loader | Build artifact |
 |--------|----------------|
-| Forge | `retroconsole-0.4.0-beta.1+1.20.1-forge.jar` |
-| Fabric | `retroconsole-0.4.0-beta.1+1.20.1-fabric.jar` (needs Fabric API) |
+| Forge | `retroconsole-0.4.0+1.20.1-forge.jar` |
+| Fabric | `retroconsole-0.4.0+1.20.1-fabric.jar` (needs Fabric API) |
 
 Requirements: Minecraft **1.20.1**, Forge **47.4.0** or Fabric Loader **0.16.14** and Fabric API **0.92.2+1.20.1**, and Java **17**. Libretro cores, BIOS and ROMs are not included. Back up worlds and saves before testing.
 
-## What's new in 0.4.0-beta.1
+## What's new in 0.4.0
 
 - Six cartridge and disc console styles with smooth loading animations and an outline that stays fixed while the mechanism moves.
 - A cabinet CRT option for single and linked screens, plus three gamepad designs.
@@ -529,8 +535,8 @@ In the **library** UI: arrow keys navigate, Enter launches, right-click toggles 
 
 Outputs:
 
-- `forge/build/libs/retroconsole-0.4.0-beta.1+1.20.1-forge.jar`
-- `fabric/build/libs/retroconsole-0.4.0-beta.1+1.20.1-fabric.jar`
+- `forge/build/libs/retroconsole-0.4.0+1.20.1-forge.jar`
+- `fabric/build/libs/retroconsole-0.4.0+1.20.1-fabric.jar`
 
 To rebuild the headless rendering libraries, use `./gradlew :forge:buildHeadlessGL`
 with the platform C compiler and Vulkan headers installed. Linux also requires
