@@ -28,6 +28,10 @@ public final class SaveStateManager {
         return core.getSerializeSize() > 0;
     }
 
+    public static boolean canSaveAuto(LibretroCore core) {
+        return supportsSaveStates(core) && core.getSerializeSize() <= MAX_AUTO_STATE_BYTES;
+    }
+
     public static boolean save(LibretroCore core, Path romPath, PlayerPaths paths, int slot) {
         if (!supportsSaveStates(core)) {
             LOGGER.info("Save state not supported for this core");

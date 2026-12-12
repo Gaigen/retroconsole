@@ -185,10 +185,14 @@ public class LibretroRuntime implements FrameSource, AutoCloseable {
                 core.close();
             }
         } finally {
-            if (pcsx2Session != null) {
-                Pcsx2MemcardSync.export(pcsx2Session);
-            } else if (core.isPcsx2Core()) {
-                Pcsx2MemcardSync.export(playerPaths);
+            try {
+                if (pcsx2Session != null) {
+                    Pcsx2MemcardSync.export(pcsx2Session);
+                } else if (core.isPcsx2Core()) {
+                    Pcsx2MemcardSync.export(playerPaths);
+                }
+            } finally {
+                SaveAccess.closed(this);
             }
         }
     }

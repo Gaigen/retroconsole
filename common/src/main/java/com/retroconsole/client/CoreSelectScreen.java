@@ -83,6 +83,25 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     private LibraryButton manageBtn;
     private Button accessBtn;
     private ConsoleAccess consoleAccess = ConsoleAccess.OPEN;
+    private PortableLaunch portableLaunch;
+
+    @FunctionalInterface
+    public interface PortableLaunch {
+        boolean open(RomLibrary.Rom game, RomLibrary.Core core, boolean resume);
+    }
+
+    public void attachPortableLauncher(PortableLaunch launch) {
+        portableLaunch = launch;
+    }
+
+    public void hideDesktopControls() {
+        settingsBtn.visible = false;
+        appearanceBtn.visible = false;
+    }
+
+    public boolean hasLibraryPopup() {
+        return showHelp || showCorePicker || popupSystem != null;
+    }
     protected boolean showHelp, showCorePicker;
     protected boolean serverLibrary;
     protected boolean libraryLoading;
@@ -105,7 +124,7 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     @Override
     protected void init() {
         super.init();
-        serverLibrary = ClientLibraryCache.useServerLibrary();
+        serverLibrary = portableLaunch == null && ClientLibraryCache.useServerLibrary();
 
         backBtn = addRenderableWidget(button(Component.literal("⌂"), b -> {
             view = View.CARDS;
@@ -172,7 +191,7 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
     }
 
     private RetroConsoleBlockEntity worldConsole() {
-        if (consolePos == null || minecraft == null || minecraft.level == null) return null;
+        if (portableLaunch != null || consolePos == null || minecraft == null || minecraft.level == null) return null;
         return minecraft.level.getBlockEntity(consolePos) instanceof RetroConsoleBlockEntity console ? console : null;
     }
 
@@ -317,6 +336,10 @@ public class CoreSelectScreen extends TrackedWidgetScreen {
                 pickerScroll = 0;
                 blip(1.2f);
             }
+            return;
+        }
+        if (portableLaunch != null) {
+            if (portableLaunch.open(selectedRom, core, loadAuto)) savePrefs();
             return;
         }
         if (!currentAccess().allows(core.id(), selectedRom.id())) return;
@@ -531,7 +554,7 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
     private void renderManageButton(GuiGraphics g, int mx, int my, float partialTick) {
         boolean popup = popupSystem != null && view == View.CARDS;
         var core = view == View.MANUAL ? selectedCore : coreFor(selectedRom);
-        manageBtn.visible = (selectedRom != null && NetAccess.canSendToServer(RetroPayloads.GAME_SAVES_REQUEST)
+        manageBtn.visible = portableLaunch == null && (selectedRom != null && NetAccess.canSendToServer(RetroPayloads.GAME_SAVES_REQUEST)
                 || core != null && NetAccess.canSendToServer(RetroPayloads.LIBRARY_CORE_SETTINGS_REQUEST))
                 && !showHelp && !showCorePicker;
         if (!manageBtn.visible) return;
@@ -619,7 +642,8 @@ g.pose().pushPose(); g.pose().translate(0,0,400); try {
         long st = SaveStates.saveTime(heroRom.id());
         if (st > 0) line += ModTexts.s("hero.save") + PlayStats.formatAgo(st);
         drawText(g, trimText(line, w - tw - 60), tx, y + 38, 0xFF9098A0);
-        drawText(g, ModTexts.s("hero.hint"), tx, y + 52, 0xFF707880);
+        drawText(g, portableLaunch != null && width < 380
+                ? Component.translatable("retroconsole_phone_games.hero_hint").getString() : ModTexts.s("hero.hint"), tx, y + 52, 0xFF707880);
 
         g.pose().pushPose();
         g.pose().translate(x + w - 24, y + h / 2f - 8, 0);

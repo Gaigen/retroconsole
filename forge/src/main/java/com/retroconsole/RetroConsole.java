@@ -1,6 +1,7 @@
 package com.retroconsole;
 
 import com.retroconsole.client.ForgeConfigScreen;
+import com.retroconsole.client.PhoneCompat;
 import com.retroconsole.config.ModConfig;
 import com.retroconsole.platform.ForgeConfig;
 import com.retroconsole.platform.ForgePlatform;
@@ -76,6 +77,9 @@ public class RetroConsole {
                 modContainer.registerConfig(Type.CLIENT, ModConfig.CLIENT_SPEC);
             }
             ForgeConfigScreen.register();
+            if (net.minecraftforge.fml.ModList.get().isLoaded("retroconsole_media")) {
+                PhoneCompat.register(modEventBus);
+            }
         }
 
         ForgeRegistries.register(modEventBus);

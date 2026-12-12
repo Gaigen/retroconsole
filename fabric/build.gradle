@@ -20,14 +20,31 @@ sourceSets.test.java.srcDir commonProject.file('src/test/java')
 sourceSets.main {
     java.srcDir commonProject.file('src/main/java')
     resources.srcDir commonProject.file('src/main/resources')
+    java.srcDir rootProject.file('compat/phone/src/main/java')
+    resources.srcDir rootProject.file('compat/phone/src/main/resources')
 }
 
 repositories {
     mavenCentral()
+    ivy {
+        name = 'PocketSlateReleases'
+        url = uri('https://github.com/Gaigen/pocket-slate/releases/download')
+        patternLayout {
+            artifact "v[revision]-mc${minecraft_version}/pocket-slate-[revision]+${minecraft_version}-fabric.jar"
+        }
+        metadataSources { artifact() }
+        content { includeModule('com.gaigen', 'pocket-slate') }
+    }
     maven { url = 'https://maven.fabricmc.net/' }
 }
 
+def pocketSlateJar = providers.gradleProperty('phoneFabricJar')
+def pocketSlate = pocketSlateJar.isPresent()
+        ? files(rootProject.file(pocketSlateJar.get()))
+        : "com.gaigen:pocket-slate:${pocket_slate_version}"
+
 dependencies {
+    modCompileOnly pocketSlate
     minecraft "com.mojang:minecraft:${minecraft_version}"
     // The shared code is written against Mojang names (net.minecraft.client...),
     // i.e. exactly what the NeoForge module compiles against.
