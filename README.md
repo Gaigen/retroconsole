@@ -1,25 +1,28 @@
 # RetroConsole
 
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1-62B47A?style=flat-square)](https://www.minecraft.net/)
-[![Forge](https://img.shields.io/badge/Forge-47.4.0-orange?style=flat-square)](https://files.minecraftforge.net/)
-[![Fabric](https://img.shields.io/badge/Fabric-0.16%2B-dbd0b4?style=flat-square)](https://fabricmc.net/)
+[![RetroConsole 0.4.0](https://img.shields.io/badge/Release-0.4.0-62B47A?style=flat-square)](#download)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-lightgrey?style=flat-square)](#requirements)
 
-Forge and Fabric mod for **Minecraft 1.20.1** that runs [libretro](https://www.libretro.com/) cores inside the game. Place a console block in the world, pick a game from the built-in library UI, and play on an in-world TV screen or in a fullscreen viewer.
-
-**Version:** 0.3.4 (early release)
+RetroConsole runs [libretro](https://www.libretro.com/) cores inside Minecraft. Place a console block, pick a game from the library, and play on an in-world TV or in the fullscreen viewer.
 
 ## Download
 
-Build the JARs locally using the commands below, or use a matching build supplied for testing. Install only the JAR for your loader on client and server.
+| Minecraft | Java | Loaders | Download |
+| --- | --- | --- | --- |
+| 1.20.1 | 17 | Fabric, Forge | [0.4.0](https://github.com/Gaigen/retroconsole/releases/tag/v0.4.0-mc1.20.1) |
+| 1.21.1 | 21 | Fabric, NeoForge | [0.4.0](https://github.com/Gaigen/retroconsole/releases/tag/v0.4.0-mc1.21.1) |
+| 26.1.2 | 25 | Fabric, NeoForge | [0.4.0](https://github.com/Gaigen/retroconsole/releases/tag/v0.4.0-mc26.1.2) |
 
-| Loader | Build artifact |
-|--------|----------------|
-| Forge | `retroconsole-0.3.4+1.20.1-forge.jar` |
-| Fabric | `retroconsole-0.3.4+1.20.1-fabric.jar` (needs Fabric API) |
+Choose the JAR for your Minecraft version and loader. Fabric also requires Fabric API. Update the server and its clients together. The Minecraft 1.20.1 Forge build uses an updated network protocol.
 
-Requirements: Minecraft **1.20.1**, Forge **47.4.0** or Fabric Loader **0.16.14** and Fabric API **0.92.2+1.20.1**, and Java **17**. Libretro cores, BIOS and ROMs are not included. Back up worlds and saves before testing.
+## What's new in 0.4.0
+
+- **Games on Pocket Slate** launches games from your local RetroConsole library and uses your existing saves on the phone. Install the matching [Pocket Slate release](https://github.com/Gaigen/pocket-slate#install) to use it.
+- **New console hardware** includes six console shells, animated disc and cartridge loading, a cabinet CRT that supports screen walls, and three gamepad models. Sneak-right-click a placed console with an empty hand to cycle its shell.
+- **Emulator and controller settings** include searchable core options in F4, OpenGL and Vulkan selection for compatible cores, per-core gamepad profiles, and RetroArch options and remap imports.
+- **Save manager** archives, restores, and swaps battery saves and save states. Continue checks the automatic state first, then the manual state.
+- **Per-console Access** lets world owners and server operators limit a placed console to a ROM folder, game, or core. TVs offer P1 to P4 co-op seats and a Watch only option.
 
 ## Changes in the 0.3.4 backport
 
@@ -52,7 +55,7 @@ Requirements: Minecraft **1.20.1**, Forge **47.4.0** or Fabric Loader **0.16.14*
 - Server-side emulation with video/audio streaming to nearby players
 - Per-player saves, play-time stats, PS2 memory-card sync
 - In-game config UI (paths, streaming distances, session limits, video presets)
-- HW-render cores (PS2, PSP, Dreamcast, Doom 3, RPG Maker) via bundled headless OpenGL helper
+- Headless OpenGL and Vulkan for compatible hardware-rendered cores
 - **Doom 3** through the boom3 core — retail or the free demo
 - **RPG Maker XP / VX / VX Ace** through the mkxp-z core — one library entry per game folder, RTP-aware
 - Nintendo DS / 3DS with absolute touch pointer (DeSmuME, melonDS, Citra)
@@ -63,19 +66,13 @@ Requirements: Minecraft **1.20.1**, Forge **47.4.0** or Fabric Loader **0.16.14*
 
 ## Requirements
 
-| Component | Version |
-|-----------|---------|
-| Minecraft | 1.20.1 |
-| Forge | 47.4.0 |
-| Fabric | Loader 0.16.14 and Fabric API 0.92.2+1.20.1 |
-| Java | 17 |
-| Host OS | **Windows** or **Linux** (64-bit) |
+Use the Minecraft version, loader and Java release listed under [Download](#download). The bundled native helpers target 64-bit Windows and Linux.
 
-macOS is **not** supported.
+Supply the libretro cores, game files and any BIOS files required by your cores.
 
 ## Quick start (players)
 
-1. Install Forge 47.4.0 for Minecraft 1.20.1, or Fabric Loader 0.16.14 plus **Fabric API 0.92.2+1.20.1**, and drop the matching jar into the `mods` folder.
+1. Install a supported loader for your Minecraft version, then put the matching RetroConsole JAR in the `mods` folder. Install Fabric API as well if you use Fabric.
 2. Start the game. On first launch the mod creates `config/retroconsole/` under your game directory.
 3. Download libretro cores (`.dll` on Windows, `.so` on Linux) from the [libretro buildbot](https://buildbot.libretro.com/) and place them in `config/retroconsole/cores/`.
 4. Add your legally obtained ROMs under `config/retroconsole/roms/`, preferably in subfolders (`nes/`, `gba/`, `ps2/`, …).
@@ -102,6 +99,8 @@ Place **Screen** blocks so that the **Retro Console touches** any block of the s
 - **Breaking change (0.1.1):** older worlds that relied on “within 16 blocks” auto-link need the console moved flush against the wall (or the wall rebuilt).
 
 ## Quick start (developers)
+
+The development commands below target Minecraft **1.20.1** with Java **17**. To work on RetroConsole 0.4.0, check out the [source tag for Minecraft 1.20.1](https://github.com/Gaigen/retroconsole/tree/v0.4.0-mc1.20.1).
 
 1. Clone the repo and open it as a Gradle project (IntelliJ IDEA recommended):
 
@@ -304,7 +303,7 @@ Video overrides apply the next time you **launch** a game. Leave override string
 
 ## Multiplayer
 
-On a **dedicated server**, the game library is built from the **server's** `config/retroconsole/` (ROMs, cores, `systems.json`, `art/`). Clients do not scan their local `roms/` folder in multiplayer.
+For **TV games** on a dedicated server, the library comes from the server's `config/retroconsole/` (ROMs, cores, `systems.json`, `art/`). Games on Pocket Slate uses the player's local library and saves, including when connected to a server.
 
 | Data | Where it lives in multiplayer |
 |------|-------------------------------|
@@ -359,8 +358,8 @@ In the **library** UI: arrow keys navigate, Enter launches, right-click toggles 
 
 Outputs:
 
-- `forge/build/libs/retroconsole-0.3.4+1.20.1-forge.jar`
-- `fabric/build/libs/retroconsole-0.3.4+1.20.1-fabric.jar`
+- `forge/build/libs/retroconsole-<mod_version>+1.20.1-forge.jar`
+- `fabric/build/libs/retroconsole-<mod_version>+1.20.1-fabric.jar`
 
 To rebuild the optional headless GL native helper, use `./gradlew :forge:buildHeadlessGL` with the required platform compiler and EGL/OpenGL development headers installed. Ordinary Java builds use the prebuilt helpers.
 
