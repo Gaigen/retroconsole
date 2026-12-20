@@ -399,7 +399,7 @@
   "retroconsole.play.coop_role_seat": "Ваше место · P%s",
   "retroconsole.play.coop_role_shared": "Ваше место · общий P1",
   "retroconsole.play.coop_role_watch": "Вы смотрите игру",
-  "retroconsole.play.coop_route_help": "Клавиатура и геймпад управляют выбранным местом.",
+  "retroconsole.play.coop_route_help": "Выбранный режим коопа сохраняется после закрытия окна телевизора.",
   "retroconsole.play.coop_shared": "Общий P1",
   "retroconsole.play.coop_watch": "Только смотреть",
   "retroconsole.play.coop_status.taken": "Это место уже занято.",

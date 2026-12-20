@@ -70,12 +70,16 @@ final class CoopSession {
         return Status.READY;
     }
 
-    void release(UUID player) {
+    void clearInput(UUID player) {
         int port = inputPort(player);
         if (port == 0) releaseP1Devices(player);
+        if (inputs.remove(player) != null && port >= 0) publish(port);
+    }
+
+    void release(UUID player) {
+        clearInput(player);
         Integer selection = selections.remove(player);
         if (selection != null && selection >= 0) occupants[selection] = null;
-        if (inputs.remove(player) != null && port >= 0) publish(port);
     }
 
     void button(UUID player, int button, boolean pressed) {
