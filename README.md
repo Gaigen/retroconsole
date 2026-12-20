@@ -1,6 +1,6 @@
 # RetroConsole
 
-[![RetroConsole 0.4.0](https://img.shields.io/badge/Release-0.4.0-62B47A?style=flat-square)](#download)
+[![RetroConsole 0.4.1](https://img.shields.io/badge/Release-0.4.1-62B47A?style=flat-square)](#download)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-lightgrey?style=flat-square)](#requirements)
 
@@ -16,9 +16,9 @@ To build with a local Pocket Slate JAR, pass `-PphoneFabricJar=<path>` for Fabri
 
 | Minecraft | Java | Loaders | Download | Source |
 | --- | --- | --- | --- | --- |
-| 1.20.1 | 17 | Fabric, Forge | [0.4.0](https://github.com/Gaigen/retroconsole/releases/tag/v0.4.0-mc1.20.1) | [mc/1.20.1](https://github.com/Gaigen/retroconsole/tree/mc/1.20.1) |
-| 1.21.1 | 21 | Fabric, NeoForge | [0.4.0](https://github.com/Gaigen/retroconsole/releases/tag/v0.4.0-mc1.21.1) | [master](https://github.com/Gaigen/retroconsole/tree/master) |
-| 26.1.2 | 25 | Fabric, NeoForge | [0.4.0](https://github.com/Gaigen/retroconsole/releases/tag/v0.4.0-mc26.1.2) | [mc/26.1.2](https://github.com/Gaigen/retroconsole/tree/mc/26.1.2) |
+| 1.20.1 | 17 | Fabric, Forge | [0.4.1](https://github.com/Gaigen/retroconsole/releases/tag/v0.4.1-mc1.20.1) | [mc/1.20.1](https://github.com/Gaigen/retroconsole/tree/mc/1.20.1) |
+| 1.21.1 | 21 | Fabric, NeoForge | [0.4.1](https://github.com/Gaigen/retroconsole/releases/tag/v0.4.1-mc1.21.1) | [master](https://github.com/Gaigen/retroconsole/tree/master) |
+| 26.1.2 | 25 | Fabric, NeoForge | [0.4.1](https://github.com/Gaigen/retroconsole/releases/tag/v0.4.1-mc26.1.2) | [mc/26.1.2](https://github.com/Gaigen/retroconsole/tree/mc/26.1.2) |
 
 Choose the JAR for your Minecraft version and loader. Fabric also requires Fabric API. Update the server and its clients together. The Minecraft 1.20.1 Forge build uses an updated network protocol.
 
@@ -29,6 +29,10 @@ Choose the JAR for your Minecraft version and loader. Fabric also requires Fabri
 - **Emulator and controller settings** include searchable core options in F4, OpenGL and Vulkan selection for compatible cores, per-core gamepad profiles, and RetroArch options and remap imports.
 - **Save manager** archives, restores, and swaps battery saves and save states. Continue checks the automatic state first, then the manual state.
 - **Per-console Access** lets world owners and server operators limit a placed console to a ROM folder, game, or core. TVs offer P1 to P4 co-op seats and a Watch only option.
+
+## What's new in 0.4.1
+
+Co-op seats and Watch only now stay active when you close the TV window. Players can continue on the in-world TV using their linked gamepads.
 
 ## What's new in 0.4.0
 
@@ -120,7 +124,7 @@ Place **Screen** blocks so that the **Retro Console touches** any block of the s
 
 ## Quick start (developers)
 
-The development commands below target Minecraft **26.1.2** with Java **25**. Start from the `mc/26.1.2` branch. The [source tag for Minecraft 26.1.2](https://github.com/Gaigen/retroconsole/tree/v0.4.0-mc26.1.2) identifies the published source.
+The development commands below target Minecraft **26.1.2** with Java **25**. Start from the `mc/26.1.2` branch. The [source tag for Minecraft 26.1.2](https://github.com/Gaigen/retroconsole/tree/v0.4.1-mc26.1.2) identifies the published source.
 
 1. Clone the repo and open it as a Gradle project (IntelliJ IDEA recommended):
 
@@ -278,9 +282,11 @@ analog-to-D-pad modes, and physical-controller autoconfig files require separate
 
 Open **F4 → Co-op** or **F4 → Controls → Choose player seat** in the TV. Select **Play as P1–P4**
 to send your Minecraft client's gamepad and keyboard input to that port. Select another
-open seat to move, or choose **Watch only** to keep viewing the game. A seat is released
-when its player closes the TV or disconnects. Players control shared P1 by default while
-that seat is open. Taking P1 reserves it until the player moves or leaves.
+open seat to move, or choose **Watch only** to spectate without sending gameplay input.
+Your selection stays active when you close the TV window, so you can keep playing on the
+in-world TV using a linked gamepad item. To free a seat, switch to another seat or mode.
+Disconnecting or ending the running game also frees the seat. **Shared P1** is the default
+and lets players share P1 whenever nobody has reserved it.
 
 The menu can show up to four ports. P3 and P4 appear when the core reports those ports and
 has a device enabled there. The game must also support the players you want to use.
