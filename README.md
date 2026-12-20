@@ -8,7 +8,7 @@
 
 NeoForge and Fabric mod for **Minecraft 26.1.2** (the All the Mods 11 target) that runs [libretro](https://www.libretro.com/) cores inside the game. Place a console block in the world, pick a game from the built-in library UI, and play on an in-world TV screen or in a fullscreen viewer.
 
-**Version:** 0.4.0
+**Version:** 0.4.1
 
 ## Pocket Slate Games
 
@@ -16,14 +16,18 @@ Install [Pocket Slate 0.1.0-chromium.35](https://github.com/Gaigen/pocket-slate/
 
 To build with a local Pocket Slate JAR, pass `-PphoneFabricJar=<path>` for Fabric or `-PphoneNeoForgeJar=<path>` for the other loader.
 
+## What's new in 0.4.1
+
+Co-op seats and Watch only now stay active when you close the TV window. Players can continue on the in-world TV using their linked gamepads.
+
 ## Download
 
 To test this version, build the JARs locally or use matching test builds. Published versions are available on [GitHub Releases](https://github.com/Gaigen/retroconsole/releases).
 
 | Loader | File |
 |--------|------|
-| NeoForge | `retroconsole-0.4.0+26.1.2-neoforge.jar` |
-| Fabric | `retroconsole-0.4.0+26.1.2-fabric.jar` (needs Fabric API) |
+| NeoForge | `retroconsole-0.4.1+26.1.2-neoforge.jar` |
+| Fabric | `retroconsole-0.4.1+26.1.2-fabric.jar` (needs Fabric API) |
 
 Requirements: Minecraft **26.1.2**, NeoForge **26.1.2.124** or Fabric Loader **0.20.1+** with **Fabric API 0.145.1+26.1**, Java **25**. The mod does **not** include libretro cores, BIOS, or ROMs. Both loaders read the same `config/retroconsole.json`, so settings carry over between them.
 
@@ -279,9 +283,11 @@ analog-to-D-pad modes, and physical-controller autoconfig files require separate
 
 Open **F4 → Co-op** or **F4 → Controls → Choose player seat** in the TV. Select **Play as P1–P4**
 to send your Minecraft client's gamepad and keyboard input to that port. Select another
-open seat to move, or choose **Watch only** to keep viewing the game. A seat is released
-when its player closes the TV or disconnects. Players control shared P1 by default while
-that seat is open. Taking P1 reserves it until the player moves or leaves.
+open seat to move, or choose **Watch only** to spectate without sending gameplay input.
+Your selection stays active when you close the TV window, so you can keep playing on the
+in-world TV using a linked gamepad item. To free a seat, switch to another seat or mode.
+Disconnecting or ending the running game also frees the seat. **Shared P1** is the default
+and lets players share P1 whenever nobody has reserved it.
 
 The menu can show up to four ports. P3 and P4 appear when the core reports those ports and
 has a device enabled there. The game must also support the players you want to use.
@@ -559,8 +565,8 @@ In the **library** UI: arrow keys navigate, Enter launches, right-click toggles 
 
 Outputs:
 
-- `neoforge/build/libs/retroconsole-0.4.0+26.1.2-neoforge.jar`
-- `fabric/build/libs/retroconsole-0.4.0+26.1.2-fabric.jar`
+- `neoforge/build/libs/retroconsole-0.4.1+26.1.2-neoforge.jar`
+- `fabric/build/libs/retroconsole-0.4.1+26.1.2-fabric.jar`
 
 `verifyDistribution` unzips both jars, asserts the loader metadata, the shared classes, the blockstates, the recipes and the natives are present, then walks every model an item or blockstate points at and requires it — together with each `parent` and every texture along the chain — to be inside the jar. Run it locally before tagging: the release workflow only calls `build`, so this is the gate that stops a renamed or missing model from shipping. The release workflow builds the Linux `.so` and the Windows `.dll` helper first, then both jars with the same tasks.
 

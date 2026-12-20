@@ -68,6 +68,57 @@ class CoopSessionTest {
         }
     }
 
+    @Test void clearingViewerInputKeepsSeatsAndWatchMode(@TempDir Path temp) throws Exception {
+        Path rom = Files.write(temp.resolve("four-ports.bin"), new byte[]{4});
+        try (LibretroCore core = newCore(temp)) {
+            assertTrue(core.loadGame(rom));
+            var coop = new CoopSession(core);
+            List<UUID> players = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+            List<Integer> buttonOffsets = List.of(24, 26, 42, 52);
+            UUID spectator = UUID.randomUUID();
+            assertEquals(Status.READY, coop.select(spectator, WATCH));
+
+            for (int port = 0; port < players.size(); port++) {
+                UUID player = players.get(port);
+                assertEquals(Status.READY, coop.select(player, port));
+                coop.button(player, port, true);
+                assertEquals(1 << port, readInput(core).getShort(buttonOffsets.get(port)));
+                coop.clearInput(player);
+                assertEquals(0, readInput(core).getShort(buttonOffsets.get(port)));
+                assertEquals(port, coop.selection(player));
+                assertEquals(player, coop.occupant(port));
+                assertEquals(Status.TAKEN, coop.select(spectator, port));
+                coop.button(player, port, true);
+            }
+            var state = readInput(core);
+            for (int port = 0; port < players.size(); port++) {
+                assertEquals(1 << port, state.getShort(buttonOffsets.get(port)));
+            }
+
+            coop.release(players.get(0));
+            assertNull(coop.occupant(0));
+            coop.clearInput(spectator);
+            assertEquals(WATCH, coop.selection(spectator));
+            coop.button(spectator, 0, true);
+            assertEquals(0, readInput(core).getShort(24));
+
+            UUID shared = UUID.randomUUID();
+            coop.button(shared, 0, true);
+            coop.button(players.get(0), 1, true);
+            coop.key(shared, 'a', true);
+            coop.mouse(shared, 0, 0, 1, 0);
+            coop.pointer(shared, (short) 100, (short) 200, true);
+            state = readInput(core);
+            assertEquals(3, state.getShort(24));
+            for (int offset = 62; offset <= 64; offset++) assertEquals(1, state.get(offset));
+            coop.clearInput(shared);
+            assertEquals(SHARED, coop.selection(shared));
+            state = readInput(core);
+            assertEquals(2, state.getShort(24));
+            for (int offset = 62; offset <= 64; offset++) assertEquals(0, state.get(offset));
+        }
+    }
+
     @Test void sharedP1KeepsOtherPlayersHeldButtonsUntilSomeoneTakesTheSeat(@TempDir Path temp) throws Exception {
         Path rom = Files.write(temp.resolve("two-ports.bin"), new byte[]{0});
         try (LibretroCore core = newCore(temp)) {
