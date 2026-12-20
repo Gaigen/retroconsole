@@ -8,7 +8,7 @@
 
 Forge and Fabric mod for **Minecraft 1.20.1** that runs [libretro](https://www.libretro.com/) cores inside the game. Place a console block in the world, pick a game from the built-in library UI, and play on an in-world TV screen or in a fullscreen viewer.
 
-**Version:** 0.4.0
+**Version:** 0.4.1
 
 ## Pocket Slate Games
 
@@ -16,14 +16,18 @@ Install [Pocket Slate 0.1.0-chromium.35](https://github.com/Gaigen/pocket-slate/
 
 To build with a local Pocket Slate JAR, pass `-PphoneFabricJar=<path>` for Fabric or `-PphoneForgeJar=<path>` for the other loader.
 
+## What's new in 0.4.1
+
+Co-op seats and Watch only now stay active when you close the TV window. Players can continue on the in-world TV using their linked gamepads.
+
 ## Download
 
 Build the JARs locally using the commands below, or use a matching build supplied for testing. Install only the JAR for your loader on client and server.
 
 | Loader | Build artifact |
 |--------|----------------|
-| Forge | `retroconsole-0.4.0+1.20.1-forge.jar` |
-| Fabric | `retroconsole-0.4.0+1.20.1-fabric.jar` (needs Fabric API) |
+| Forge | `retroconsole-0.4.1+1.20.1-forge.jar` |
+| Fabric | `retroconsole-0.4.1+1.20.1-fabric.jar` (needs Fabric API) |
 
 Requirements: Minecraft **1.20.1**, Forge **47.4.0** or Fabric Loader **0.16.14** and Fabric API **0.92.2+1.20.1**, and Java **17**. Libretro cores, BIOS and ROMs are not included. Back up worlds and saves before testing.
 
@@ -257,9 +261,11 @@ analog-to-D-pad modes, and physical-controller autoconfig files require separate
 
 Open **F4 → Co-op** or **F4 → Controls → Choose player seat** in the TV. Select **Play as P1–P4**
 to send your Minecraft client's gamepad and keyboard input to that port. Select another
-open seat to move, or choose **Watch only** to keep viewing the game. A seat is released
-when its player closes the TV or disconnects. Players control shared P1 by default while
-that seat is open. Taking P1 reserves it until the player moves or leaves.
+open seat to move, or choose **Watch only** to spectate without sending gameplay input.
+Your selection stays active when you close the TV window, so you can keep playing on the
+in-world TV using a linked gamepad item. To free a seat, switch to another seat or mode.
+Disconnecting or ending the running game also frees the seat. **Shared P1** is the default
+and lets players share P1 whenever nobody has reserved it.
 
 The menu can show up to four ports. P3 and P4 appear when the core reports those ports and
 has a device enabled there. The game must also support the players you want to use.
@@ -535,8 +541,8 @@ In the **library** UI: arrow keys navigate, Enter launches, right-click toggles 
 
 Outputs:
 
-- `forge/build/libs/retroconsole-0.4.0+1.20.1-forge.jar`
-- `fabric/build/libs/retroconsole-0.4.0+1.20.1-fabric.jar`
+- `forge/build/libs/retroconsole-0.4.1+1.20.1-forge.jar`
+- `fabric/build/libs/retroconsole-0.4.1+1.20.1-fabric.jar`
 
 To rebuild the headless rendering libraries, use `./gradlew :forge:buildHeadlessGL`
 with the platform C compiler and Vulkan headers installed. Linux also requires

@@ -477,7 +477,8 @@ public class ServerConsoles {
         Set<UUID> viewers = VIEWERS.get(consoleId);
         if (viewers != null) viewers.remove(playerId);
         Entry e = ENTRIES.get(consoleId);
-        if (e != null) e.coop().release(playerId);
+        // The player can keep using the same seat through the in-world gamepad.
+        if (e != null) e.coop().clearInput(playerId);
     }
 
     public static void removeViewerEverywhere(UUID playerId) {

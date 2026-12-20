@@ -401,7 +401,7 @@
   "retroconsole.play.coop_role_seat": "Your seat · P%s",
   "retroconsole.play.coop_role_shared": "Your seat · Shared P1",
   "retroconsole.play.coop_role_watch": "You are watching",
-  "retroconsole.play.coop_route_help": "Your keyboard and gamepad both control the seat you choose.",
+  "retroconsole.play.coop_route_help": "Your co-op choice stays active after you close the TV window.",
   "retroconsole.play.coop_shared": "Shared P1",
   "retroconsole.play.coop_watch": "Watch only",
   "retroconsole.play.coop_status.taken": "That seat is taken.",
